@@ -1,0 +1,133 @@
+[
+  {
+    "type": "FA",
+    "size": "40x48x5",
+    "standard": "GB/T 10708.3-2000",
+    "dimensions": {
+      "s": 3.5,
+      "h": 5,
+      "lip": 38.5,
+      "land": 48
+    },
+    "solid_count": 1,
+    "axial_height_mm": 6.6666667,
+    "outside_diameter_mm": 48,
+    "minimum_bore_mm": 38.5,
+    "volume_mm3": 2777.8929744636334,
+    "meridian_edges_verified": 10,
+    "file": "FA-40x48x5.step"
+  },
+  {
+    "type": "FB",
+    "size": "40x50x7",
+    "standard": "GB/T 10708.3-2000",
+    "dimensions": {
+      "s": 4.3,
+      "h": 7,
+      "lip": 38,
+      "land": 50
+    },
+    "solid_count": 1,
+    "axial_height_mm": 11.666666700000196,
+    "outside_diameter_mm": 50,
+    "minimum_bore_mm": 38,
+    "volume_mm3": 4794.20772602074,
+    "meridian_edges_verified": 10,
+    "file": "FB-40x50x7.step"
+  },
+  {
+    "type": "FC",
+    "size": "40x48x5",
+    "standard": "GB/T 10708.3-2000",
+    "dimensions": {
+      "s": 5.5,
+      "h": 5,
+      "lip": 38.5,
+      "land": 48,
+      "sealLip": 39
+    },
+    "solid_count": 1,
+    "axial_height_mm": 8.333333300000216,
+    "outside_diameter_mm": 50,
+    "minimum_bore_mm": 38.5,
+    "volume_mm3": 3124.0608105224674,
+    "meridian_edges_verified": 16,
+    "file": "FC-40x48x5.step"
+  },
+  {
+    "type": "Y_piston",
+    "size": "40x30x6.3",
+    "standard": "GB/T 10708.1-2000",
+    "dimensions": {
+      "s": 6.2,
+      "s1": 4.4,
+      "h": 5.6,
+      "lip": 41.2,
+      "heel": 39.4
+    },
+    "solid_count": 1,
+    "axial_height_mm": 5.6,
+    "outside_diameter_mm": 41.2,
+    "minimum_bore_mm": 28.8,
+    "volume_mm3": 2685.83415529277,
+    "meridian_edges_verified": 12,
+    "file": "Y_piston-40x30x6.3.step"
+  },
+  {
+    "type": "Y_rod",
+    "size": "40x50x6.3",
+    "standard": "GB/T 10708.1-2000",
+    "dimensions": {
+      "s": 6.2,
+      "s1": 4.4,
+      "h": 5.6,
+      "lip": 38.8,
+      "heel": 40.6
+    },
+    "solid_count": 1,
+    "axial_height_mm": 5.6000000000000005,
+    "outside_diameter_mm": 51.2,
+    "minimum_bore_mm": 38.8,
+    "volume_mm3": 3453.2153425192837,
+    "meridian_edges_verified": 12,
+    "file": "Y_rod-40x50x6.3.step"
+  },
+  {
+    "type": "G",
+    "size": "40x32x10",
+    "standard": "GB/T 10708.2-2000",
+    "dimensions": {
+      "h": 6.5,
+      "s": 4.6,
+      "s1": 3.4,
+      "outer": 40.6
+    },
+    "solid_count": 1,
+    "axial_height_mm": 6.5,
+    "outside_diameter_mm": 40.6000001,
+    "minimum_bore_mm": 31.710934999999996,
+    "volume_mm3": 2943.348690076551,
+    "meridian_edges_verified": 9,
+    "file": "G-40x32x10.step"
+  },
+  {
+    "type": "S",
+    "size": "40x32x10",
+    "standard": "GB/T 10708.2-2000",
+    "dimensions": {
+      "h": 6.5,
+      "s": 4.6,
+      "s1": 3.4,
+      "s3": 4.7,
+      "s13": 2.5,
+      "outer": 40.6
+    },
+    "solid_count": 1,
+    "axial_height_mm": 6.5,
+    "outside_diameter_mm": 40.600000000000165,
+    "minimum_bore_mm": 31.2,
+    "volume_mm3": 2478.766150869906,
+    "meridian_edges_verified": 13,
+    "file": "S-40x32x10.step"
+  }
+]

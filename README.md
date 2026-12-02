@@ -32,6 +32,16 @@ compago.fastener.nut size=M10x1.25 type=flange
 
 螺距随 `size` 规格选择，`M10` 为粗牙，`M10x1.25` 为细牙。`type` 可选普通、薄型、微型、2 型加高、六角法兰面和尼龙锁紧。尼龙锁紧型的本体和尼龙圈一起导出为两实体装配。选项来源与模型范围见[现行约定](b-Office/现行约定.md)。
 
+## 从 Vulcan 生成往复运动密封圈
+
+```text
+compago.seal.generate type=FC size=40x48x5
+compago.seal.generate type=Y_rod size=40x50x6.3
+compago.seal.generate type=S size=40x32x10
+```
+
+在 Compago 页选择「密封件」。型式与安装规格共同确定自由状态截面。[七种截面与 STEP 样件](b-Samples/SealFamilies/README.md) · [尺寸依据](b-Office/现行约定.md#往复运动密封圈)
+
 ## 从 Vulcan 生成螺钉与螺栓
 
 ```text

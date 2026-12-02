@@ -18,6 +18,7 @@
 #include <BRepBndLib.hxx>
 #include <BRepCheck_Analyzer.hxx>
 #include <BRepClass3d_SolidClassifier.hxx>
+#include <BRepExtrema_DistShapeShape.hxx>
 #include <BRepGProp.hxx>
 #include <BRepLib.hxx>
 #include <BRepOffsetAPI_ThruSections.hxx>
@@ -364,6 +365,39 @@ COMPAGO_API TopoDS_Shape* compago_sphere(double radius, double z) noexcept
 {
     return checked<TopoDS_Shape*>(nullptr, [&] {
         return ownedShape(BRepPrimAPI_MakeSphere(gp_Pnt(0, 0, z), radius).Shape());
+    });
+}
+
+COMPAGO_API int compago_minimum_bore(const TopoDS_Shape* shape, double zMin, double zMax, double* diameter) noexcept
+{
+    return checked(-1, [&] {
+        require(shape && diameter && zMin < zMax, "Invalid bore measurement");
+        const auto axis = BRepBuilderAPI_MakeEdge(gp_Pnt(0, 0, zMin-1), gp_Pnt(0, 0, zMax+1)).Edge();
+        BRepExtrema_DistShapeShape gap(*shape, axis);
+        require(gap.IsDone(), "Could not measure bore");
+        *diameter = 2 * gap.Value();
+        return 0;
+    });
+}
+
+// Five values per edge: start radius and height, arc flag, optional arc midpoint.
+COMPAGO_API TopoDS_Shape* compago_revolve_meridian(const double* segments, int count) noexcept
+{
+    return checked<TopoDS_Shape*>(nullptr, [&] {
+        require(segments && count >= 3, "Invalid meridian");
+        BRepBuilderAPI_MakeWire wire;
+        for (int i = 0; i < count; ++i) {
+            const double* a = segments + 5 * i;
+            const double* b = segments + 5 * ((i + 1) % count);
+            gp_Pnt start(a[0], 0, a[1]), end(b[0], 0, b[1]);
+            if (a[2] == 0)
+                wire.Add(BRepBuilderAPI_MakeEdge(start, end).Edge());
+            else
+                wire.Add(BRepBuilderAPI_MakeEdge(GC_MakeArcOfCircle(start, gp_Pnt(a[3], 0, a[4]), end).Value()).Edge());
+        }
+        require(wire.IsDone() && wire.Wire().Closed(), "Meridian is not closed");
+        const auto face = BRepBuilderAPI_MakeFace(wire.Wire()).Face();
+        return ownedShape(BRepPrimAPI_MakeRevol(face, gp_Ax1(gp::Origin(), gp::DZ())).Shape());
     });
 }
 

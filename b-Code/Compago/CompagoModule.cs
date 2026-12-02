@@ -101,6 +101,21 @@ public sealed class CompagoModule : IModuleContextAware
         };
         var key = KeyPinCommand("key", "键", "parallel_a", "8x7", "40", context.Environment);
         var pin = KeyPinCommand("pin", "销", "cylindrical", "6", "30", context.Environment);
+        var seal = new CommandDescriptor
+        {
+            Name = CompagoIdentity.Domain + ".seal.generate",
+            CommandClass = "seal",
+            Summary = "按 GB/T 10708 型式和安装规格生成往复运动密封圈并回读 STEP",
+            Example = "compago.seal.generate type=FC size=40x48x5",
+            Parameters =
+            [
+                new() { Name = "type", Required = true, AllowedValues = SealSpecs.Types(),
+                    Description = "FA、FB、FC 防尘圈；Y_piston 活塞和 Y_rod 活塞杆短沟槽 Y 圈；G 鼓形、S 山形" },
+                new() { Name = "size", Required = true, AllowedValues = SealSpecs.Sizes(),
+                    Description = "防尘圈及杆用圈按 d×D×L，活塞用及双向圈按 D×d×L。单位 mm，以 x 分隔" },
+            ],
+            Handler = input => ExportSealAsync(input, context.Environment),
+        };
         var aluminum = new CommandDescriptor
         {
             Name = AluminumProfileCommand,
@@ -141,12 +156,14 @@ public sealed class CompagoModule : IModuleContextAware
             registrar.Register(pin);
             registrar.Register(aluminum);
             registrar.Register(render);
+            registrar.Register(seal);
             CompagoPage.Register(registrar,
                 [new("双列轴承座", "轴承座", twinBearing, "STEP AP242"), new("螺母", "紧固件", hexNut, "STEP AP242"),
                     new("螺钉", "紧固件", screw, "STEP AP242"), new("垫圈", "紧固件", washer, "STEP AP242"),
                     new("轴承", "轴承", bearing, "STEP AP242"), new("键", "紧固件", key, "STEP AP242"),
                     new("销", "紧固件", pin, "STEP AP242"), new("铝型材", "型材", aluminum, "STEP AP242"),
-                    new("三视图和等轴测", "渲染", render, "PNG 合图及四张单图")]);
+                    new("三视图和等轴测", "渲染", render, "PNG 合图及四张单图"),
+                    new("往复运动密封圈", "密封件", seal, "STEP AP242")]);
         });
     }
 
@@ -186,6 +203,16 @@ public sealed class CompagoModule : IModuleContextAware
                         CommandResult.Ok($"已回读验证 {spec.Name}\n{destination}", new { step_path = destination, specification }));
             }
         };
+    }
+
+    private static Task<CommandResult> ExportSealAsync(CommandContext input, IModuleEnvironment environment)
+    {
+        SealSpecs.Row row;
+        try { row = SealSpecs.Resolve(input.RequireString("type"), input.RequireString("size")); }
+        catch (ArgumentException error) { return Task.FromResult(CommandResult.Fail(error.Message)); }
+        return ExportAsync(input, environment, row.Name, ["--build-seal-report", row.Type, row.Size],
+            "正在生成密封圈并回读截面。", (destination, specification) =>
+                CommandResult.Ok($"已回读验证 {row.Name}\n{destination}", new { step_path = destination, specification }));
     }
 
     private static Task<CommandResult> ExportAluminumProfileAsync(CommandContext input, IModuleEnvironment environment)

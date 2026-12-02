@@ -59,7 +59,7 @@ static async Task TestHostLoadsPackage()
             "宿主没有接上模块：" + string.Join("；", module.GetProperty("attachFailures").EnumerateArray().Select(item => item.GetString()))
             + "；诊断：" + string.Join("；", reply.GetProperty("diagnostics").EnumerateArray().Select(item => item.GetString())));
         Equal(CompagoIdentity.Name, module.GetProperty("name").GetString());
-        Equal(12, module.GetProperty("commandCount").GetInt32());
+        Equal(13, module.GetProperty("commandCount").GetInt32());
 
         var page = (await ReadPageProtocol(archive, "compago.ui.describe")).GetProperty("pages")[0];
         Equal(CompagoIdentity.Domain, page.GetProperty("id").GetString());
@@ -102,6 +102,11 @@ static async Task TestHostLoadsPackage()
         Equal("轴承", bearings[0].GetProperty("title").GetString());
         Equal("compago.bearing.generate", bearings[0].GetProperty("command").GetString());
         Equal("type, size, closure", bearings[0].GetProperty("parameters").GetString());
+        var seals = await ReadPageProtocol(archive, "compago.ui.data category=密封件");
+        Equal(1, seals.GetArrayLength());
+        Equal("compago.seal.generate", seals[0].GetProperty("command").GetString());
+        Equal("type, size", seals[0].GetProperty("parameters").GetString());
+        await ExpectRejection(archive, "compago.seal.generate type=S size=40x48x5", "规格可选");
         var profiles = await ReadPageProtocol(archive, "compago.ui.data category=型材");
         Equal(1, profiles.GetArrayLength());
         Equal("铝型材", profiles[0].GetProperty("title").GetString());

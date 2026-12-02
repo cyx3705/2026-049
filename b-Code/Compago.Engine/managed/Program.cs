@@ -92,6 +92,13 @@ try
         return 0;
     }
 
+    if (args is ["--build-seal-report", var sealType, var sealSize, var sealStep, var sealReport])
+    {
+        var selection = SealSpecs.Resolve(sealType, sealSize);
+        File.WriteAllText(sealReport, JsonSerializer.Serialize(SealModel.WriteVerifiedStep(selection, sealStep)));
+        return 0;
+    }
+
     if (args is ["--build-key-pin-report", var kind, var type, var partSize, var length, var step, var json])
     {
         var spec = KeyPinSpecs.Resolve(kind, type, partSize, length == "-" ? null : length);

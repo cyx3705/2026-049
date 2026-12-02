@@ -5,6 +5,12 @@ namespace Compago;
 
 internal static partial class Native
 {
+    [LibraryImport(Library, EntryPoint = "compago_revolve_meridian")]
+    internal static unsafe partial nint RevolveMeridian(double* segments, int count);
+
+    [LibraryImport(Library, EntryPoint = "compago_minimum_bore")]
+    internal static partial int MinimumBore(Shape shape, double zMin, double zMax, out double diameter);
+
     private const string Library = "compago_occt";
     [LibraryImport(Library, EntryPoint = "compago_bounds_xy")]
     internal static partial int BoundsXY(Shape shape, out double x, out double y);
