@@ -52,6 +52,16 @@ compago.fastener.nut size=M10x1.25 type=flange
 
 螺距随 `size` 规格选择，`M10` 为粗牙，`M10x1.25` 为细牙。`type` 可选普通、薄型、微型、2 型加高、六角法兰面和尼龙锁紧。尼龙锁紧型的本体和尼龙圈一起导出为两实体装配。选项来源与模型范围见[现行约定](b-Office/现行约定.md)。
 
+## 从 Vulcan 生成挡圈
+
+```text
+compago.fastener.ring type=e_ring size=4
+compago.fastener.ring type=shaft_a size=6
+compago.fastener.ring type=wire_lock size=100
+```
+
+「紧固件 → 挡圈」收录 GB Toolbox 的 19 种型式与 683 个合法组合。[型式、标准和样件](b-Samples/RingFamilies/README.md)
+
 ## 从 Vulcan 生成往复运动密封圈
 
 ```text

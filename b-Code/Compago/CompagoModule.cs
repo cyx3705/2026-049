@@ -101,6 +101,21 @@ public sealed class CompagoModule : IModuleContextAware
         };
         var key = KeyPinCommand("key", "键", "parallel_a", "8x7", "40", context.Environment);
         var pin = KeyPinCommand("pin", "销", "cylindrical", "6", "30", context.Environment);
+        var ring = new CommandDescriptor
+        {
+            Name = CompagoIdentity.Domain + ".fastener.ring",
+            CommandClass = "fastener",
+            Summary = "按 GB Toolbox 型式与离散尺寸生成挡圈并回读 STEP",
+            Example = "compago.fastener.ring type=e_ring size=4",
+            Parameters =
+            [
+                new() { Name = "type", Required = true, AllowedValues = RingSpecs.Types(),
+                    Description = "孔轴弹性挡圈、钢丝挡圈、夹紧与开口挡圈、轴肩、轴端和锁紧挡圈" },
+                new() { Name = "size", Required = true, AllowedValues = RingSpecs.Sizes(),
+                    Description = "Toolbox 规格选项（mm）；螺钉及螺栓紧固轴端挡圈选外径" },
+            ],
+            Handler = input => ExportRingAsync(input, context.Environment),
+        };
         var seal = new CommandDescriptor
         {
             Name = CompagoIdentity.Domain + ".seal.generate",
@@ -157,13 +172,15 @@ public sealed class CompagoModule : IModuleContextAware
             registrar.Register(aluminum);
             registrar.Register(render);
             registrar.Register(seal);
+            registrar.Register(ring);
             CompagoPage.Register(registrar,
                 [new("双列轴承座", "轴承座", twinBearing, "STEP AP242"), new("螺母", "紧固件", hexNut, "STEP AP242"),
                     new("螺钉", "紧固件", screw, "STEP AP242"), new("垫圈", "紧固件", washer, "STEP AP242"),
                     new("轴承", "轴承", bearing, "STEP AP242"), new("键", "紧固件", key, "STEP AP242"),
                     new("销", "紧固件", pin, "STEP AP242"), new("铝型材", "型材", aluminum, "STEP AP242"),
                     new("三视图和等轴测", "渲染", render, "PNG 合图及四张单图"),
-                    new("往复运动密封圈", "密封件", seal, "STEP AP242")]);
+                    new("往复运动密封圈", "密封件", seal, "STEP AP242"),
+                    new("挡圈", "紧固件", ring, "STEP AP242")]);
         });
     }
 
@@ -203,6 +220,16 @@ public sealed class CompagoModule : IModuleContextAware
                         CommandResult.Ok($"已回读验证 {spec.Name}\n{destination}", new { step_path = destination, specification }));
             }
         };
+    }
+
+    private static Task<CommandResult> ExportRingAsync(CommandContext input, IModuleEnvironment environment)
+    {
+        RingSpecs.Spec row;
+        try { row = RingSpecs.Resolve(input.RequireString("type"), input.RequireString("size")); }
+        catch (ArgumentException error) { return Task.FromResult(CommandResult.Fail(error.Message)); }
+        return ExportAsync(input, environment, row.Name, ["--build-ring-report", row.Family.Type, row.Row.Size],
+            "正在生成挡圈并回读 STEP。", (destination, specification) =>
+                CommandResult.Ok($"已回读验证 {row.Name}\n{destination}", new { step_path = destination, specification }));
     }
 
     private static Task<CommandResult> ExportSealAsync(CommandContext input, IModuleEnvironment environment)

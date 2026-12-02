@@ -78,6 +78,14 @@ internal sealed class Geometry : IDisposable
             return Own(Native.RevolveMeridian(points, segments.Length / 5));
     }
 
+    internal unsafe Shape RingPlate(double[] data, double height)
+    {
+        fixed (double* edges = data) return Own(Native.RingPlate(edges, data.Length, height));
+    }
+
+    internal Shape RoundWireHelix(double radius, double wireRadius, double pitch, double turns) =>
+        Own(Native.RoundWireHelix(radius, wireRadius, pitch, turns));
+
     internal Shape HelicalRing(double innerRadius, double outerRadius, double thickness, double rise, double gapRadians) =>
         Own(Native.HelicalRing(innerRadius, outerRadius, thickness, rise, gapRadians));
     internal Shape HexPrism(double acrossFlats, double height, double z = 0) => Own(Native.HexPrism(acrossFlats, height, z));

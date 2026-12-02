@@ -101,6 +101,13 @@ try
         return 0;
     }
 
+    if (args is ["--build-ring-report", var ringType, var ringSize, var ringStep, var ringReport])
+    {
+        var selection = RingSpecs.Resolve(ringType, ringSize);
+        File.WriteAllText(ringReport, JsonSerializer.Serialize(RingModel.WriteVerifiedStep(selection, ringStep)));
+        return 0;
+    }
+
     if (args is ["--build-seal-report", var sealType, var sealSize, var sealStep, var sealReport])
     {
         var selection = SealSpecs.Resolve(sealType, sealSize);

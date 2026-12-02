@@ -10,5 +10,6 @@
   <ItemGroup>
     <EmbeddedResource Include="KeyPinCatalog.json" LogicalName="Compago.KeyPinCatalog.json" />
     <EmbeddedResource Include="SealCatalog.json" LogicalName="Compago.SealCatalog.json" />
+    <EmbeddedResource Include="RingCatalog.json" LogicalName="Compago.RingCatalog.json" />
   </ItemGroup>
 </Project>

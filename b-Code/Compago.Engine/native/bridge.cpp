@@ -52,6 +52,9 @@
 #include <XCAFDoc_ShapeTool.hxx>
 #include <gp_Cylinder.hxx>
 #include <gp_Pln.hxx>
+#include <Geom_CylindricalSurface.hxx>
+#include <GCE2d_MakeSegment.hxx>
+#include <Geom2d_TrimmedCurve.hxx>
 
 #include <algorithm>
 #include <cmath>
@@ -435,6 +438,63 @@ COMPAGO_API TopoDS_Shape* compago_revolve_profile(const double* section, int len
     });
 }
 
+// Planar ToolBox profiles use exact lines and three-point circular arcs.
+// A signed edge count starts each contour (positive outer, negative hole).
+COMPAGO_API TopoDS_Shape* compago_ring_plate(const double* data, int length, double height) noexcept
+{
+    return checked<TopoDS_Shape*>(nullptr, [&] {
+        require(data && length > 0 && height > 0, "Invalid plate section");
+        BRepBuilderAPI_MakeFace face;
+        for (int k = 0; k < length;) {
+            const int count = static_cast<int>(data[k++]);
+            require(count != 0 && std::abs(count) <= (length-k)/7, "Invalid plate loop");
+            BRepBuilderAPI_MakeWire wire;
+            for (int i = 0; i < std::abs(count); ++i, k += 7) {
+                gp_Pnt a(data[k+1], data[k+2], 0), b(data[k+5], data[k+6], 0);
+                if (data[k] == 1)
+                    wire.Add(BRepBuilderAPI_MakeEdge(a, b).Edge());
+                else
+                    wire.Add(BRepBuilderAPI_MakeEdge(GC_MakeArcOfCircle(a, gp_Pnt(data[k+3], data[k+4], 0), b).Value()).Edge());
+            }
+            require(wire.IsDone() && wire.Wire().Closed(), "Unclosed plate loop");
+            if (count > 0) face = BRepBuilderAPI_MakeFace(gp_Pln(gp::XOY()), wire.Wire(), Standard_True);
+            else face.Add(wire.Wire());
+        }
+        require(face.IsDone(), "Invalid plate face");
+        return ownedShape(BRepPrimAPI_MakePrism(face.Face(), gp_Vec(0, 0, height)).Shape());
+    });
+}
+
+COMPAGO_API TopoDS_Shape* compago_round_wire_helix(double radius, double wireRadius, double pitch, double turns) noexcept
+{
+    return checked<TopoDS_Shape*>(nullptr, [&] {
+        require(radius > wireRadius && wireRadius > 0 && pitch > 2*wireRadius && turns > 1, "Invalid wire helix");
+        const double angle = 2*std::acos(-1.0)*turns;
+        const Handle(Geom_CylindricalSurface) cylinder = new Geom_CylindricalSurface(gp_Ax3(gp::XOY()), radius);
+        const auto helix = GCE2d_MakeSegment(gp_Pnt2d(0, wireRadius), gp_Pnt2d(-angle, wireRadius+turns*pitch)).Value();
+        auto edge = BRepBuilderAPI_MakeEdge(helix, cylinder).Edge();
+        BRepLib::BuildCurves3d(edge, 1e-7);
+        auto spine = BRepBuilderAPI_MakeWire(edge).Wire();
+        gp_Ax2 section(gp_Pnt(radius, 0, wireRadius), gp_Dir(0, -angle*radius, turns*pitch));
+        const gp_Circ circle(section, wireRadius);
+        const double pi = std::acos(-1.0);
+        BRepBuilderAPI_MakeWire profileBuilder;
+        profileBuilder.Add(BRepBuilderAPI_MakeEdge(circle, 0, pi).Edge());
+        profileBuilder.Add(BRepBuilderAPI_MakeEdge(circle, pi, 2*pi).Edge());
+        const auto profile = profileBuilder.Wire();
+        BRepOffsetAPI_MakePipeShell pipe(spine);
+        pipe.SetMode(Standard_True);
+        pipe.SetTolerance(1e-6, 1e-6, 1e-4);
+        pipe.Add(profile);
+        pipe.Build();
+        require(pipe.IsDone() && pipe.MakeSolid(), "Unable to sweep wire helix");
+        auto solid = TopoDS::Solid(pipe.Shape());
+        require(BRepLib::OrientClosedSolid(solid), "Wire helix is not closed");
+        return ownedShape(solid);
+    });
+}
+
+
 COMPAGO_API TopoDS_Shape* compago_helical_ring(double innerRadius, double outerRadius,
                                                double thickness, double rise, double gapRadians) noexcept
 {
@@ -578,6 +638,16 @@ COMPAGO_API TopoDS_Shape* compago_unify_faces(const TopoDS_Shape* shape) noexcep
         ShapeUpgrade_UnifySameDomain operation(*shape, true, true, false);
         operation.Build();
         return ownedShape(operation.Shape());
+    });
+}
+
+COMPAGO_API int compago_ring_volume(const TopoDS_Shape* shape, double* volume) noexcept
+{
+    return checked(-1, [&] {
+        GProp_GProps properties;
+        BRepGProp::VolumeProperties(*shape, properties, 1.e-7, true);
+        *volume = properties.Mass();
+        return 0;
     });
 }
 

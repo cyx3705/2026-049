@@ -11,6 +11,15 @@ internal static partial class Native
     [LibraryImport(Library, EntryPoint = "compago_minimum_bore")]
     internal static partial int MinimumBore(Shape shape, double zMin, double zMax, out double diameter);
 
+    [LibraryImport(Library, EntryPoint = "compago_ring_volume")]
+    internal static partial int RingVolume(Shape shape, out double volume);
+
+    [LibraryImport(Library, EntryPoint = "compago_ring_plate")]
+    internal static unsafe partial nint RingPlate(double* data, int length, double height);
+
+    [LibraryImport(Library, EntryPoint = "compago_round_wire_helix")]
+    internal static partial nint RoundWireHelix(double radius, double wireRadius, double pitch, double turns);
+
     private const string Library = "compago_occt";
     [LibraryImport(Library, EntryPoint = "compago_bounds_xy")]
     internal static partial int BoundsXY(Shape shape, out double x, out double y);

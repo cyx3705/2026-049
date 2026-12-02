@@ -59,7 +59,7 @@ static async Task TestHostLoadsPackage()
             "宿主没有接上模块：" + string.Join("；", module.GetProperty("attachFailures").EnumerateArray().Select(item => item.GetString()))
             + "；诊断：" + string.Join("；", reply.GetProperty("diagnostics").EnumerateArray().Select(item => item.GetString())));
         Equal(CompagoIdentity.Name, module.GetProperty("name").GetString());
-        Equal(13, module.GetProperty("commandCount").GetInt32());
+        Equal(14, module.GetProperty("commandCount").GetInt32());
 
         var page = (await ReadPageProtocol(archive, "compago.ui.describe")).GetProperty("pages")[0];
         Equal(CompagoIdentity.Domain, page.GetProperty("id").GetString());
@@ -81,7 +81,10 @@ static async Task TestHostLoadsPackage()
         Equal(1, rows.GetArrayLength());
         Equal("compago.support.twin_bearing", rows[0].GetProperty("command").GetString());
         var fasteners = await ReadPageProtocol(archive, "compago.ui.data category=" + filter.GetProperty("options")[2].GetString());
-        Equal(5, fasteners.GetArrayLength());
+        Equal(6, fasteners.GetArrayLength());
+        Equal("compago.fastener.ring", fasteners[5].GetProperty("command").GetString());
+        Equal("type, size", fasteners[5].GetProperty("parameters").GetString());
+        await ExpectRejection(archive, "compago.fastener.ring type=e_ring size=200", "规格可选");
         Equal("compago.fastener.key", fasteners[3].GetProperty("command").GetString());
         Equal("compago.fastener.pin", fasteners[4].GetProperty("command").GetString());
         await ExpectRejection(archive, "compago.fastener.key type=woodruff size=4x7.5x19 length=40", "省略");
