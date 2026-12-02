@@ -71,14 +71,14 @@ public sealed class CompagoModule : IModuleContextAware
         {
             Name = WasherCommand,
             CommandClass = "fastener",
-            Summary = "按国标规格生成平垫、大平垫或开口弹垫 STEP",
+            Summary = "按型式与离散规格生成平垫、自由状态弹垫或 GB Toolbox 弹性垫圈 STEP",
             Example = WasherCommand + " size=M8 type=large",
             Parameters =
             [
                 new() { Name = "size", Required = true, AllowedValues = WasherSpecs.Sizes(),
                     Description = "配套螺栓的公称规格选项，例如 M8；孔径、外径和厚度由类型与规格确定" },
                 new() { Name = "type", Required = true, AllowedValues = WasherSpecs.Types(),
-                    Description = "flat A级平垫、large A级大平垫、spring 标准型开口弹垫（自由状态）" },
+                    Description = "flat 平垫、large 大平垫、spring 自由状态弹垫；Toolbox 标准型 spring_standard_1987、轻型 spring_light、重型 spring_heavy、鞍形 saddle_spring / saddle_elastic、波形 wave_spring / wave_elastic" },
             ],
             Handler = input => ExportWasherAsync(input, context.Environment),
         };

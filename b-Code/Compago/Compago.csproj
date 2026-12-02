@@ -33,6 +33,7 @@
     <Compile Include="..\Compago.Engine\managed\HexNutSpecs.cs" Link="HexNutSpecs.cs" />
     <Compile Include="..\Compago.Engine\managed\ScrewSpecs.cs" Link="ScrewSpecs.cs" />
     <Compile Include="..\Compago.Engine\managed\WasherSpecs.cs" Link="WasherSpecs.cs" />
+    <Compile Include="..\Compago.Engine\managed\ToolboxWasherSpecs.cs" Link="ToolboxWasherSpecs.cs" />
     <Compile Include="..\Compago.Engine\managed\KeyPinSpecs.cs" Link="KeyPinSpecs.cs" />
     <Compile Include="..\Compago.Engine\managed\SealSpecs.cs" Link="SealSpecs.cs" />
     <Compile Include="..\Compago.Engine\managed\ORingSpecs.cs" Link="ORingSpecs.cs" />

@@ -52,6 +52,14 @@ compago.fastener.nut size=M10x1.25 type=flange
 
 螺距随 `size` 规格选择，`M10` 为粗牙，`M10x1.25` 为细牙。`type` 可选普通、薄型、微型、2 型加高、六角法兰面和尼龙锁紧。尼龙锁紧型的本体和尼龙圈一起导出为两实体装配。选项来源与模型范围见[现行约定](b-Office/现行约定.md)。
 
+## 从 Vulcan 生成 Toolbox 弹性垫圈
+
+```text
+compago.fastener.washer size=M8 type=wave_spring
+```
+
+在「紧固件 → 垫圈」选择型式与规格。[七个型式、105 项规格和 STEP 样件](b-Samples/ToolboxSpringWashers/README.md)
+
 ## 从 Vulcan 生成挡圈
 
 ```text

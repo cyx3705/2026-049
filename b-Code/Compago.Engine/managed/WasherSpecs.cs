@@ -2,11 +2,11 @@ using System.Globalization;
 
 namespace Compago;
 
-internal static class WasherSpecs
+internal static partial class WasherSpecs
 {
     internal sealed record Family(string Id, string Title, string Standard, string Reference);
     internal sealed record Spec(Family Family, decimal Nominal, decimal Bore, decimal Outside, decimal Thickness,
-        decimal? FreeHeight = null)
+        decimal? FreeHeight = null, ToolboxGeometry? Toolbox = null)
     {
         internal string Size => SizeName(Nominal);
         internal string ProductName => $"Washer-{Family.Id}-{Size}";
@@ -96,6 +96,7 @@ internal static class WasherSpecs
         Split(42, 42.3m, 10.5m, 21),
         Split(45, 45.3m, 11, 22),
         Split(48, 48.3m, 12, 24),
+        .. ToolboxSpecs(),
     ];
 
     internal static string[] Types() => Specs.Select(spec => spec.Family.Id).Distinct().ToArray();
