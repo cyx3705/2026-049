@@ -129,6 +129,15 @@ compago.profile.aluminum section=eu_j4040ge length_mm=300
 
 `section` 选定 4040 的商品截面，`length_mm` 决定垂直下料长度。两种截面均生成单实体 STEP AP242 并回读四个槽喉、中心孔和截面积。[截面对照与标准依据](b-Office/现行约定.md#工业铝型材截面)
 
+## 从 Vulcan 生成型材角码
+
+```text
+compago.profile.bracket model=TPFE-408-4040
+compago.profile.bracket model=TPGK-4010-4040
+```
+
+`model` 只接受目录中的完整厂家型号。生成 90° 外装压铸角码 STEP AP242，回执包含两腿安装尺寸、孔位和配套槽型，可把 `step_path` 交给四视图渲染器。[角码目录与图纸来源](b-Office/现行约定.md#型材角码)
+
 ## 渲染标件三视图和轴测图
 
 ```text

@@ -44,6 +44,7 @@
     <EmbeddedResource Include="..\Compago.Engine\managed\RingCatalog.json" LogicalName="Compago.RingCatalog.json" />
     <Compile Include="..\Compago.Engine\managed\BearingSpecs.cs" Link="BearingSpecs.cs" />
     <Compile Include="..\Compago.Engine\managed\AluminumProfileSpecs.cs" Link="AluminumProfileSpecs.cs" />
+    <Compile Include="..\Compago.Engine\managed\ProfileBracketSpecs.cs" Link="ProfileBracketSpecs.cs" />
     <Compile Include="..\Compago.Engine\managed\RenderViews.cs" Link="RenderViews.cs" />
     <Compile Include="..\Compago.Engine\managed\EngineWorker.cs" Link="EngineWorker.cs" />
     <None Include="$(CompagoRuntimeRoot)\**\*" Condition="'$(CompagoRuntimeRoot)' != ''"

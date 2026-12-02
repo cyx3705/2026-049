@@ -138,6 +138,13 @@ try
         return 0;
     }
 
+    if (args is ["--build-bracket-report", var model, var bracketStep, var bracketReport])
+    {
+        var spec = ProfileBracketSpecs.Resolve(model);
+        File.WriteAllText(bracketReport, JsonSerializer.Serialize(ProfileBracket.WriteVerifiedStep(spec, bracketStep)));
+        return 0;
+    }
+
     Console.Error.WriteLine("       Compago --build-key-pin-report <key|pin> <type> <size> <length|-> <path.step> <report.json>");
     Console.Error.WriteLine("Usage: Compago --verify <directory>");
     Console.Error.WriteLine("       Compago --render-step <model.step> <new-output-directory> <true|false>");
@@ -147,6 +154,7 @@ try
     Console.Error.WriteLine("       Compago --build-washer-report <size> <type> <path.step> <report.json>");
     Console.Error.WriteLine("       Compago --build-bearing-family-report <type> <size> <closure> <path.step> <report.json>");
     Console.Error.WriteLine("       Compago --build-aluminum-profile-report <section> <length-mm> <path.step> <report.json>");
+    Console.Error.WriteLine("       Compago --build-bracket-report <model> <path.step> <report.json>");
     return 2;
 }
 catch (Exception error)

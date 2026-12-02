@@ -15,6 +15,7 @@ public sealed class CompagoModule : IModuleContextAware
     private const string WasherCommand = CompagoIdentity.Domain + ".fastener.washer";
     private const string BearingCommand = CompagoIdentity.Domain + ".bearing.generate";
     private const string AluminumProfileCommand = CompagoIdentity.Domain + ".profile.aluminum";
+    private const string ProfileBracketCommand = CompagoIdentity.Domain + ".profile.bracket";
     private const string RenderCommand = CompagoIdentity.Domain + ".render.views";
 
     public void Attach(IModuleContext context)
@@ -161,6 +162,19 @@ public sealed class CompagoModule : IModuleContextAware
             ],
             Handler = input => ExportAluminumProfileAsync(input, context.Environment),
         };
+        var bracket = new CommandDescriptor
+        {
+            Name = ProfileBracketCommand,
+            CommandClass = "profile",
+            Summary = "按厂商目录型号生成 90° 外装压铸角码 STEP",
+            Example = ProfileBracketCommand + " model=TPFE-408-4040",
+            Parameters =
+            [
+                new() { Name = "model", Required = true, AllowedValues = ProfileBracketSpecs.Models(),
+                    Description = "完整厂商型号，型号固定了两腿安装尺寸、孔位及配套槽型" },
+            ],
+            Handler = input => ExportProfileBracketAsync(input, context.Environment),
+        };
         var render = new CommandDescriptor
         {
             Name = RenderCommand,
@@ -185,6 +199,7 @@ public sealed class CompagoModule : IModuleContextAware
             registrar.Register(key);
             registrar.Register(pin);
             registrar.Register(aluminum);
+            registrar.Register(bracket);
             registrar.Register(render);
             registrar.Register(seal);
             registrar.Register(oRing);
@@ -194,6 +209,7 @@ public sealed class CompagoModule : IModuleContextAware
                     new("螺钉", "紧固件", screw, "STEP AP242"), new("垫圈", "紧固件", washer, "STEP AP242"),
                     new("轴承", "轴承", bearing, "STEP AP242"), new("键", "紧固件", key, "STEP AP242"),
                     new("销", "紧固件", pin, "STEP AP242"), new("铝型材", "型材", aluminum, "STEP AP242"),
+                    new("角码", "型材", bracket, "STEP AP242"),
                     new("三视图和等轴测", "渲染", render, "PNG 合图及四张单图"),
                     new("往复运动密封圈", "密封件", seal, "STEP AP242"),
                     new("O 型圈", "密封件", oRing, "STEP AP242"),
@@ -288,6 +304,14 @@ public sealed class CompagoModule : IModuleContextAware
             "正在生成铝型材并回读 STEP 截面。", (destination, specification) =>
                 CommandResult.Ok($"已回读验证 {section.Model} 铝型材 {lengthToken} mm\n{destination}",
                     new { step_path = destination, specification }));
+    }
+
+    private static Task<CommandResult> ExportProfileBracketAsync(CommandContext input, IModuleEnvironment environment)
+    {
+        var model = ProfileBracketSpecs.Resolve(input.RequireString("model"));
+        return ExportAsync(input, environment, $"bracket-{model.Id}", ["--build-bracket-report", model.Id],
+            "正在生成角码并回读 STEP 安装面与孔位。", (destination, specification) =>
+                CommandResult.Ok($"已回读验证 {model.Id} 角码\n{destination}", new { step_path = destination, specification }));
     }
 
     private static async Task<CommandResult> ExportTwinBearingAsync(CommandContext input, IModuleEnvironment environment)
