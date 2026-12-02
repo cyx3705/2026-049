@@ -131,6 +131,21 @@ public sealed class CompagoModule : IModuleContextAware
             ],
             Handler = input => ExportSealAsync(input, context.Environment),
         };
+        var oRing = new CommandDescriptor
+        {
+            Name = CompagoIdentity.Domain + ".seal.o_ring",
+            CommandClass = "seal",
+            Summary = "按国标规格生成自由状态的 O 型圈 STEP",
+            Example = "compago.seal.o_ring series=G size=25x2.65",
+            Parameters =
+            [
+                new() { Name = "series", Required = true, AllowedValues = ORingSpecs.Series(),
+                    Description = "GB/T 3452.1 尺寸系列，A 航空用，G 一般用途" },
+                new() { Name = "size", Required = true, AllowedValues = ORingSpecs.Sizes(),
+                    Description = "公称内径 d1×圆截面线径 d2，单位 mm，以 x 分隔，例如 25x2.65；选项随系列校验" },
+            ],
+            Handler = input => ExportORingAsync(input, context.Environment),
+        };
         var aluminum = new CommandDescriptor
         {
             Name = AluminumProfileCommand,
@@ -172,6 +187,7 @@ public sealed class CompagoModule : IModuleContextAware
             registrar.Register(aluminum);
             registrar.Register(render);
             registrar.Register(seal);
+            registrar.Register(oRing);
             registrar.Register(ring);
             CompagoPage.Register(registrar,
                 [new("双列轴承座", "轴承座", twinBearing, "STEP AP242"), new("螺母", "紧固件", hexNut, "STEP AP242"),
@@ -180,6 +196,7 @@ public sealed class CompagoModule : IModuleContextAware
                     new("销", "紧固件", pin, "STEP AP242"), new("铝型材", "型材", aluminum, "STEP AP242"),
                     new("三视图和等轴测", "渲染", render, "PNG 合图及四张单图"),
                     new("往复运动密封圈", "密封件", seal, "STEP AP242"),
+                    new("O 型圈", "密封件", oRing, "STEP AP242"),
                     new("挡圈", "紧固件", ring, "STEP AP242")]);
         });
     }
@@ -240,6 +257,16 @@ public sealed class CompagoModule : IModuleContextAware
         return ExportAsync(input, environment, row.Name, ["--build-seal-report", row.Type, row.Size],
             "正在生成密封圈并回读截面。", (destination, specification) =>
                 CommandResult.Ok($"已回读验证 {row.Name}\n{destination}", new { step_path = destination, specification }));
+    }
+
+    private static Task<CommandResult> ExportORingAsync(CommandContext input, IModuleEnvironment environment)
+    {
+        ORingSpecs.Row row;
+        try { row = ORingSpecs.Resolve(input.RequireString("series"), input.RequireString("size")); }
+        catch (ArgumentException error) { return Task.FromResult(CommandResult.Fail(error.Message)); }
+        return ExportAsync(input, environment, row.Name, ["--build-o-ring-report", row.Series, row.Size],
+            "正在生成 O 型圈并回读尺寸。", (destination, specification) =>
+                CommandResult.Ok($"已回读验证 O 型圈 {row.Series} {row.Size}\n{destination}", new { step_path = destination, specification }));
     }
 
     private static Task<CommandResult> ExportAluminumProfileAsync(CommandContext input, IModuleEnvironment environment)

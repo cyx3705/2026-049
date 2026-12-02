@@ -108,6 +108,13 @@ try
         return 0;
     }
 
+    if (args is ["--build-o-ring-report", var series, var oRingSize, var oRingStep, var oRingReport])
+    {
+        var selection = ORingSpecs.Resolve(series, oRingSize);
+        File.WriteAllText(oRingReport, JsonSerializer.Serialize(ORingModel.WriteVerifiedStep(selection, oRingStep)));
+        return 0;
+    }
+
     if (args is ["--build-seal-report", var sealType, var sealSize, var sealStep, var sealReport])
     {
         var selection = SealSpecs.Resolve(sealType, sealSize);

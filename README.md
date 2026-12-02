@@ -72,6 +72,15 @@ compago.seal.generate type=S size=40x32x10
 
 在 Compago 页选择「密封件」。型式与安装规格共同确定自由状态截面。[七种截面与 STEP 样件](b-Samples/SealFamilies/README.md) · [尺寸依据](b-Office/现行约定.md#往复运动密封圈)
 
+## 从 Vulcan 生成 O 型圈
+
+```text
+compago.seal.o_ring series=G size=25x2.65
+compago.seal.o_ring series=A size=16x3.55
+```
+
+`series` 选择 A 或 G 系列，`size` 选择公称内径 × 线径，单位 mm。指令位于「密封件」分类，输出自由状态的单实体 STEP AP242 并回读尺寸。[规格与验收](b-Office/现行约定.md#o-型圈离散规格)
+
 ## 从 Vulcan 生成螺钉与螺栓
 
 ```text
