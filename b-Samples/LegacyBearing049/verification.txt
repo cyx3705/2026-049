@@ -1,0 +1,34 @@
+Project 049 / OCCT 7.9.3 / OndselSolver
+Baseline D20 (bearing-d20.step)
+  shaft_journal_mm:   20.000000
+  inner_ring_bore_mm: 20.020000
+  shaft_fit_clearance_mm: 0.020000
+  outer_ring_od_mm:   52.000000
+  housing_bore_mm:    52.040000
+  housing_fit_clearance_mm: 0.040000
+  shaft_world_z_mm:   -2.000000
+  shaft_volume_mm3:   20027.653167
+  inner_ring_volume_mm3: 11089.268944
+  initial_max_mate_residual_mm: 4.567549
+  solved_max_mate_residual_mm:   2.300340e-30
+  solved_max_direction_error:   0.000000e+00
+  max_interference_mm3: 0.000000e+00
+  verified_revolute_travel_rad: 0.600000
+  step_readback: 4 assembly nodes; 13 solid occurrences; 6 part definitions
+Rebuilt D25 (bearing-d25.step)
+  shaft_journal_mm:   25.000000
+  inner_ring_bore_mm: 25.020000
+  shaft_fit_clearance_mm: 0.020000
+  outer_ring_od_mm:   52.000000
+  housing_bore_mm:    52.040000
+  housing_fit_clearance_mm: 0.040000
+  shaft_world_z_mm:   -4.000000
+  shaft_volume_mm3:   26310.838474
+  inner_ring_volume_mm3: 8259.322282
+  initial_max_mate_residual_mm: 5.751522
+  solved_max_mate_residual_mm:   6.519868e-32
+  solved_max_direction_error:   0.000000e+00
+  max_interference_mm3: 0.000000e+00
+  verified_revolute_travel_rad: 0.600000
+  step_readback: 4 assembly nodes; 13 solid occurrences; 6 part definitions
+PASS: both builds solved, validated, exported as AP242 and read back.

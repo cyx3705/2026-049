@@ -1,0 +1,105 @@
+using System.Globalization;
+using System.Text.Json;
+using Compago;
+
+CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+Console.OutputEncoding = System.Text.Encoding.UTF8;
+
+try
+{
+    if (args is ["--verify", var directory])
+    {
+        Directory.CreateDirectory(directory);
+        var baseline = BuildStep(new(20, 60), Path.Combine(directory, "bearing-d20-s60.step"));
+        var rebuilt = BuildStep(new(25, 84), Path.Combine(directory, "bearing-d25-s84.step"));
+        Verification.CheckRebuild(baseline, rebuilt);
+        string report = $"""
+            Compago 049 / C# .NET 8 / OCCT 7.9.3 / STEP AP242
+            Lengths in mm. Values below were measured after STEP readback.
+
+            {Describe("Baseline d20-s60", baseline)}
+            {Describe("Rebuilt d25-s84", rebuilt)}
+            PASS: parameter rebuild, geometry, hierarchical placements and reuse.
+            """;
+        File.WriteAllText(Path.Combine(directory, "verification.txt"), report + Environment.NewLine);
+        Console.WriteLine(report);
+        return 0;
+    }
+
+    if (args is ["--build", var shaft, var spacing, var output])
+    {
+        var input = new BearingParameters(Parse(shaft), Parse(spacing));
+        Console.WriteLine(Describe("Generated", BuildStep(input, output)));
+        return 0;
+    }
+
+    if (args is ["--build-report", var reportShaft, var reportSpacing, var stepPath, var reportPath])
+    {
+        var measured = BuildStep(new(Parse(reportShaft), Parse(reportSpacing)), stepPath);
+        var options = new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower };
+        File.WriteAllText(reportPath, JsonSerializer.Serialize(measured, options));
+        return 0;
+    }
+
+    if (args is ["--build-nut-report", var size, var nutType, var nutStep, var nutReport])
+    {
+        var specification = HexNutSpecs.Resolve(size, nutType);
+        var report = HexNut.WriteVerifiedStep(specification, nutStep);
+        File.WriteAllText(nutReport, JsonSerializer.Serialize(report));
+        return 0;
+    }
+
+    if (args is ["--build-screw-report", var screwSize, var screwLength, var screwHead, var screwStep, var screwReport])
+    {
+        var specification = ScrewSpecs.Resolve(screwSize, screwLength, screwHead);
+        var report = Screw.WriteVerifiedStep(specification, screwStep);
+        File.WriteAllText(screwReport, JsonSerializer.Serialize(report));
+        return 0;
+    }
+
+    if (args is ["--build-washer-report", var washerSize, var washerType, var washerStep, var washerReport])
+    {
+        var specification = WasherSpecs.Resolve(washerSize, washerType);
+        var report = Washer.WriteVerifiedStep(specification, washerStep);
+        File.WriteAllText(washerReport, JsonSerializer.Serialize(report));
+        return 0;
+    }
+
+    Console.Error.WriteLine("Usage: Compago --verify <directory>");
+    Console.Error.WriteLine("       Compago --build <shaft-diameter-mm> <bearing-spacing-mm> <path.step>");
+    Console.Error.WriteLine("       Compago --build-screw-report <size> <length-mm> <head> <path.step> <report.json>");
+    Console.Error.WriteLine("       Compago --build-washer-report <size> <type> <path.step> <report.json>");
+    return 2;
+}
+catch (Exception error)
+{
+    Console.Error.WriteLine($"Compago: {error.Message}");
+    return 1;
+}
+
+static Measurements BuildStep(BearingParameters parameters, string path)
+{
+    using var model = BearingPedestal.Build(parameters);
+    path = Path.GetFullPath(path);
+    Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+    model.WriteStep(path);
+    var measured = Verification.ReadStep(model, path);
+    Verification.CheckCase(measured, parameters);
+    return measured;
+}
+
+static double Parse(string number) => double.Parse(number, NumberStyles.Float, CultureInfo.InvariantCulture);
+
+static string Describe(string label, Measurements m) => $"""
+    {label}
+      shaft_diameter_mm: {m.ShaftDiameter:F2}
+      inner_bore_mm: {m.InnerBore:F2}
+      shaft_origin_z_mm: {m.ShaftOrigin:F2}
+      journal_length_mm: {m.JournalLength:F2}
+      housing_height_mm: {m.HousingHeight:F2}
+      lower_ring_z_mm: {m.LowerRingZ:F2}
+      upper_ring_z_mm: {m.UpperRingZ:F2}
+      upper_rolling_set_z_mm: {m.UpperBallsZ:F2}
+      bearing_spacing_mm: {m.UpperRingZ - m.LowerRingZ:F2}
+      step_tree: {m.AssemblyCount} assembly nodes, {m.PartCount} solid occurrences, {m.PartDefinitions} part definitions
+    """;

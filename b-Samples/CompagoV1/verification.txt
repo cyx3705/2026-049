@@ -1,0 +1,26 @@
+Compago 049 / C# .NET 8 / OCCT 7.9.3 / STEP AP242
+Lengths in mm. Values below were measured after STEP readback.
+
+Baseline d20-s60
+  shaft_diameter_mm: 20.00
+  inner_bore_mm: 20.02
+  shaft_origin_z_mm: -8.00
+  journal_length_mm: 96.00
+  housing_height_mm: 92.00
+  lower_ring_z_mm: 12.00
+  upper_ring_z_mm: 72.00
+  upper_rolling_set_z_mm: 80.00
+  bearing_spacing_mm: 60.00
+  step_tree: 6 assembly nodes, 23 solid occurrences, 6 part definitions
+Rebuilt d25-s84
+  shaft_diameter_mm: 25.00
+  inner_bore_mm: 25.02
+  shaft_origin_z_mm: -10.00
+  journal_length_mm: 122.00
+  housing_height_mm: 116.00
+  lower_ring_z_mm: 12.00
+  upper_ring_z_mm: 96.00
+  upper_rolling_set_z_mm: 104.00
+  bearing_spacing_mm: 84.00
+  step_tree: 6 assembly nodes, 23 solid occurrences, 6 part definitions
+PASS: parameter rebuild, geometry, hierarchical placements and reuse.

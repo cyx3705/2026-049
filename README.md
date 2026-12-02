@@ -1,102 +1,68 @@
-<!-- template:head -->
-# ModuleReady
+# 2026-049 Compago
 
-> 宿主模块起步模板：派生、跑一条脚本，就是一个可构建、可测试、可热装的 HistoryVulcan 模块仓
-<!-- /template:head -->
+Compago 是 OneHistory 的个人代码化零件与结构库，继承 `0000-002-ModuleReady`。C# 保存零件生成和参数化装配规则，OCCT 执行原生 B-rep 几何运算。
 
-<!-- template:usage -->
-## 从模板建立模块
+首版已验证双列轴承座从 Ø20 / 60 mm 重建到 Ø25 / 84 mm，并以 STEP AP242 保留装配层级和重复实例。
 
-本模板从 `0000-001-AIReady` 派生，内含一个能直接跑通的示范模块 `HistoryExemplum`（域 `exemplum`，
-一页 Aurora 页面、三条示范指令、离线测试含宿主装载冒烟）。新模块不必再去别的模块仓里复制。
+## 从 Vulcan 生成轴承座
 
-1. 建仓：`janus.proj.create name=2026-0xx-<模块名> base=0000-002-ModuleReady`。
-2. 在新仓主树实例化（机械改名、改身份，跑完脚本删掉自己）：
-
-   ```powershell
-   powershell -NoProfile -ExecutionPolicy Bypass -File .\b-Code\New-ModuleFromTemplate.ps1 `
-       -Name <模块名，可带或不带 History 前缀> -Description '<一句话描述>' [-Domain <域>] [-PageTitle <页面标题>]
-   ```
-
-   构建、测试通过后把这次实例化提交成一个脚手架提交，让之后的开发工作区只装业务改动。
-3. 不用改宿主仓：发布描述已在 `project.manifest.json` 的 `publish` 节（宿主 5.8.0 起模块自带）。
-4. `vulcan.dev.start` 开工作区，在里面把 `hello.*` 示范换成真实业务、填完 `{{...}}`，
-   跑严格合同检查，再 `submit`（候选构建并热装）→ 审过 → `finish`。
-
-模板自身的验证（模板模式，不带 `-Instantiation`）：
-
-```powershell
-dotnet run --project .\b-Code\HistoryExemplum.Tests\HistoryExemplum.Tests.csproj -c Release -p:NuGetAudit=false
-powershell -NoProfile -ExecutionPolicy Bypass -File .\b-Code\Test-ProjectContract.ps1
+```text
+compago.support.twin_bearing shaft_diameter_mm=25 spacing_mm=84
 ```
 
-<!-- /template:usage -->
-## 定位
+两个参数的单位都是 mm，`spacing_mm` 是两列轴承的中心距。成功回执包含 STEP 路径、实测尺寸和层级统计。构建与安装候选包见[现行约定](b-Office/现行约定.md)。
 
-{{这个模块做什么、为谁做；两三句话}}
+Aurora 的 Compago 只读目录页按分类列出指令、参数和输出。
 
-- {{明确不做的事，以及它属于哪个模块}}
+```text
+compago.fastener.nut size=M10x1.25 type=thin
+compago.fastener.nut size=M0.6 type=micro
+compago.fastener.nut size=M10x1.25 type=flange
+```
 
-## 概况
+螺距随 `size` 规格选择，`M10` 为粗牙，`M10x1.25` 为细牙。`type` 可选普通、薄型、微型、2 型加高、六角法兰面和尼龙锁紧。尼龙锁紧型的本体和尼龙圈一起导出为两实体装配。选项来源与模型范围见[现行约定](b-Office/现行约定.md)。
 
-| 项 | 值 |
+## 从 Vulcan 生成螺钉与螺栓
+
+```text
+compago.fastener.screw size=M6 length=20 head=cap
+compago.fastener.screw size=M6 length=20 head=countersunk
+compago.fastener.screw size=M10 length=60 head=hex_bolt
+```
+
+`size` 是标准公称直径，`length` 是公称长度选项（mm），`head` 选择圆柱头、沉头、平圆头、全牙六角头、半牙六角头或六角法兰头。长度随头型和直径查表。沉头量总长，其余从头底量至杆端。各头型的标准、收录范围和几何简化见[现行约定](b-Office/现行约定.md)。
+
+## 从 Vulcan 生成垫圈
+
+```text
+compago.fastener.washer size=M8 type=flat
+compago.fastener.washer size=M8 type=large
+compago.fastener.washer size=M8 type=spring
+```
+
+`size` 选择配套螺栓的公称规格，`type` 选择平垫、大平垫或开口弹垫。各型的尺寸依据和弹垫自由状态约定见[现行约定](b-Office/现行约定.md)。
+
+## 项目入口
+
+| 入口 | 内容 |
 | --- | --- |
-| 角色 | 宿主模块（`kind=module`） |
-| 指令域 | `exemplum` |
-| 界面 | Aurora 描述式页面（场景 `HistoryExemplum`） |
-| MCP 投影 | `readonly` |
-| 版本与宿主下限 | [`HistoryExemplumVersion.props`](./b-Code/HistoryExemplum/HistoryExemplumVersion.props) |
+| [项目清单](project.manifest.json) | 模板来源、049 身份、活动目录和验证命令 |
+| [AI 工作合同](AGENTS.md) | 冷启动读取顺序和修改边界 |
+| [现行约定](b-Office/现行约定.md) | 长期设计共识、生成器构建及验收、原 C++ 验证方法 |
+| [代码组件](b-Code/README.md) | 宿主适配器、C# 生成器和原验证工程 |
+| [首版回读报告](b-Samples/CompagoV1/verification.txt) | 两套参数、实体尺寸和 STEP 装配位姿 |
+| [螺母 STEP 样件](b-Samples/NutFamilies/README.md) | 加高、法兰和尼龙锁紧三类的 M10 粗牙与细牙 |
+| [螺钉与螺栓 STEP 样件](b-Samples/ScrewFamilies/README.md) | 六类头型和 M1.6 小规格样件 |
+| [垫圈 STEP 样件](b-Samples/WasherFamilies/README.md) | M6 和 M10 的平垫、大平垫和开口弹垫 |
 
-## 能力
-
-| 按钮 | 指令 | 用途 |
-| --- | --- | --- |
-| 打招呼 | `exemplum.hello.ping` | 示范：改状态的无参指令，刷新页面表格 |
-| — | `exemplum.hello.echo text=…` | 示范：带参数的只读指令 |
-| — | `exemplum.hello.list` | 示范：只读列表，投影到 MCP |
-
-指令说明就是注册时的自描述（`diana.docs.read domain=exemplum`，宿主 6.1.0 起没有消费文档）；自描述装不下的取舍写进 [现行约定](./b-Office/现行约定.md)。
-
-## 入口
-
-| 入口 | 用途 |
-| --- | --- |
-| [`AGENTS.md`](./AGENTS.md) | AI 工作合同：读取顺序、真值判定、边界 |
-| [`project.manifest.json`](./project.manifest.json) | 项目身份、活动目录、文档与命令 |
-| [现行约定](./b-Office/现行约定.md) | 唯一的长期文档：模板规则与模块起步约定 |
-
-## 目录
-
-| 路径 | 职责 |
-| --- | --- |
-| `b-Code/HistoryExemplum/` | 模块源码、manifest 与 `eng/` 构建脚本 |
-| `b-Code/HistoryExemplum.Tests/` | 离线自动验证（含宿主装载冒烟） |
-| `b-Code/` | 项目合同检查 |
-| `b-Office/` | 唯一长期文档 `current/现行约定.md` |
-| `z-Publish/` | 正式快照与 `history/` 归档，由宿主管线写入 |
-
-## 构建与验证
+## 验证模块基线
 
 ```powershell
-dotnet build .\b-Code\HistoryExemplum\HistoryExemplum.csproj -c Release -p:NuGetAudit=false
-dotnet run --project .\b-Code\HistoryExemplum.Tests\HistoryExemplum.Tests.csproj -c Release -p:NuGetAudit=false
 powershell -NoProfile -ExecutionPolicy Bypass -File .\b-Code\Test-ProjectContract.ps1 -Instantiation
+dotnet run --project .\b-Code\Compago.Tests\Compago.Tests.csproj -c Release -p:NuGetAudit=false
 ```
 
-离线测试最后一组用宿主真正的 `ModuleHost` 装一遍打好的包：版本漂移、manifest 写错在宿主那边
-都是静默跳过整个模块，这组用例在出包前拦住它们。
-
-## 开发与发布
-
-改动只进 `vulcan.dev.start` 创建的工作区，经宿主 Console CLI 走
-`vulcan.dev.start` → `vulcan.dev.submit`（候选构建并热装送审）→ `vulcan.dev.finish`（批准后并回并写入 `z-Publish`）。
-本仓不自行发布；`eng/Build-HistoryExemplumPackage.ps1` 只用于本地候选构建。
-
-## 要点
-
-- 页面 owner 由指令域推出（`exemplum` → `HistoryExemplum`），合同检查与离线测试都守着这条。
-- 版本只改 `HistoryExemplumVersion.props`，再同步两份 manifest；三处不一致构建前就失败。
-- {{本模块特有的要点}}
+模块探针在临时目录验证生成指令、只读页面协议与分类取数。生成器的独立验证步骤和 NuGet 消费设计见现行约定。
 
 ## 保留内容
 

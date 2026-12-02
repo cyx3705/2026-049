@@ -10,3 +10,6 @@ Logo.png -text
 # 缺这一条时，快照里的文本文件入库被规范、签出又被转换，主树快照永远与 SHA256SUMS 不符，
 # finish 热装因此失败（HistoryJuno / HistoryApollo 2026-09-28 的教训）。
 z-Publish/** binary
+
+# Store verified OCCT STEP samples byte-for-byte.
+b-Samples/**/*.step binary

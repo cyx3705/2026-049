@@ -1,0 +1,422 @@
+#include <BRepAdaptor_Surface.hxx>
+#include <BRepAlgoAPI_Cut.hxx>
+#include <BRepAlgoAPI_Common.hxx>
+#include <BRepAlgoAPI_Fuse.hxx>
+#include <BRepBuilderAPI_MakeFace.hxx>
+#include <BRepBuilderAPI_MakePolygon.hxx>
+#include <BRepBndLib.hxx>
+#include <BRepCheck_Analyzer.hxx>
+#include <BRepClass3d_SolidClassifier.hxx>
+#include <BRepGProp.hxx>
+#include <BRepOffsetAPI_ThruSections.hxx>
+#include <BRepPrimAPI_MakeBox.hxx>
+#include <BRepPrimAPI_MakeCylinder.hxx>
+#include <BRepPrimAPI_MakeCone.hxx>
+#include <BRepPrimAPI_MakePrism.hxx>
+#include <BRepPrimAPI_MakeSphere.hxx>
+#include <BRepPrimAPI_MakeTorus.hxx>
+#include <Bnd_Box.hxx>
+#include <DESTEP_Parameters.hxx>
+#include <GProp_GProps.hxx>
+#include <STEPCAFControl_Reader.hxx>
+#include <STEPCAFControl_Writer.hxx>
+#include <Standard_Failure.hxx>
+#include <TCollection_AsciiString.hxx>
+#include <TCollection_ExtendedString.hxx>
+#include <TDataStd_Name.hxx>
+#include <TDF_Tool.hxx>
+#include <TDocStd_Document.hxx>
+#include <TopExp_Explorer.hxx>
+#include <TopoDS.hxx>
+#include <XCAFDoc_DocumentTool.hxx>
+#include <XCAFDoc_ShapeTool.hxx>
+#include <gp_Cylinder.hxx>
+#include <gp_Pln.hxx>
+
+#include <algorithm>
+#include <cmath>
+#include <limits>
+#include <map>
+#include <stdexcept>
+#include <string>
+#include <utility>
+#include <vector>
+
+#ifdef _WIN32
+#define COMPAGO_API extern "C" __declspec(dllexport)
+#else
+#define COMPAGO_API extern "C" __attribute__((visibility("default")))
+#endif
+
+namespace {
+
+thread_local std::string errorText;
+
+template<class Result, class Action>
+Result checked(Result failure, Action action) noexcept
+{
+    try {
+        return action();
+    } catch (const Standard_Failure& error) {
+        errorText = error.GetMessageString() ? error.GetMessageString() : "OCCT operation failed";
+    } catch (const std::exception& error) {
+        errorText = error.what();
+    } catch (...) {
+        errorText = "Unexpected native failure";
+    }
+    return failure;
+}
+
+void require(bool valid, const char* message)
+{
+    if (!valid) throw std::runtime_error(message);
+}
+
+TopoDS_Shape* ownedShape(const TopoDS_Shape& shape)
+{
+    require(!shape.IsNull(), "Operation returned an empty shape");
+    return new TopoDS_Shape(shape);
+}
+
+struct Document {
+    Handle(TDocStd_Document) doc = new TDocStd_Document("BinXCAF");
+    Handle(XCAFDoc_ShapeTool) tool = XCAFDoc_DocumentTool::ShapeTool(doc->Main());
+    std::vector<TDF_Label> definitions;
+};
+
+struct StepNode {
+    std::string name;
+    int parent;
+    int definitionId;
+    bool assembly;
+    gp_XYZ position;
+    TopoDS_Shape shape;
+};
+
+struct StepTree {
+    std::vector<StepNode> nodes;
+    std::map<std::string, int> definitions;
+};
+
+void visit(StepTree& tree, const Handle(XCAFDoc_ShapeTool)& tool, const TDF_Label& definition,
+           const gp_Trsf& world, int parent)
+{
+    Handle(TDataStd_Name) name;
+    require(definition.FindAttribute(TDataStd_Name::GetID(), name), "Unnamed STEP product");
+    TCollection_AsciiString entry;
+    TDF_Tool::Entry(definition, entry);
+    const int id = tree.definitions.emplace(entry.ToCString(),
+        static_cast<int>(tree.definitions.size())).first->second;
+    const bool assembly = tool->IsAssembly(definition);
+    const int index = static_cast<int>(tree.nodes.size());
+    tree.nodes.push_back({TCollection_AsciiString(name->Get()).ToCString(),
+        parent, id, assembly, world.TranslationPart(),
+        assembly ? TopoDS_Shape() : tool->GetShape(definition)});
+    if (!assembly) return;
+
+    TDF_LabelSequence children;
+    require(tool->GetComponents(definition, children), "Missing STEP assembly components");
+    for (int child = 1; child <= children.Length(); ++child) {
+        const auto& occurrence = children.Value(child);
+        TDF_Label referred;
+        require(tool->GetReferredShape(occurrence, referred), "Invalid STEP occurrence");
+        const auto pose = tool->GetLocation(occurrence).Transformation();
+        for (int row = 1; row <= 3; ++row) {
+            for (int column = 1; column <= 3; ++column) {
+                const double identity = row == column ? 1.0 : 0.0;
+                require(std::abs(pose.Value(row, column) - identity) < 1e-8,
+                        "Unexpected rotation or scaling in a translation-only assembly");
+            }
+        }
+        visit(tree, tool, referred, world * pose, index);
+    }
+}
+
+}  // namespace
+
+COMPAGO_API const char* compago_error() noexcept { return errorText.c_str(); }
+COMPAGO_API void compago_shape_free(TopoDS_Shape* shape) noexcept { delete shape; }
+COMPAGO_API void compago_doc_free(Document* doc) noexcept { delete doc; }
+COMPAGO_API void compago_tree_free(StepTree* tree) noexcept { delete tree; }
+
+COMPAGO_API TopoDS_Shape* compago_box(double x, double y, double z, double dx, double dy, double dz) noexcept
+{
+    return checked<TopoDS_Shape*>(nullptr, [&] {
+        return ownedShape(BRepPrimAPI_MakeBox(gp_Pnt(x, y, z), dx, dy, dz).Shape());
+    });
+}
+
+COMPAGO_API TopoDS_Shape* compago_cylinder(double x, double y, double z, double diameter, double height) noexcept
+{
+    return checked<TopoDS_Shape*>(nullptr, [&] {
+        return ownedShape(BRepPrimAPI_MakeCylinder(gp_Ax2(gp_Pnt(x, y, z), gp::DZ()),
+                                                  diameter / 2, height).Shape());
+    });
+}
+
+COMPAGO_API TopoDS_Shape* compago_sphere(double radius, double z) noexcept
+{
+    return checked<TopoDS_Shape*>(nullptr, [&] {
+        return ownedShape(BRepPrimAPI_MakeSphere(gp_Pnt(0, 0, z), radius).Shape());
+    });
+}
+
+COMPAGO_API TopoDS_Shape* compago_helical_ring(double innerRadius, double outerRadius,
+                                               double thickness, double rise, double gapRadians) noexcept
+{
+    return checked<TopoDS_Shape*>(nullptr, [&] {
+        const double turn = 2 * std::acos(-1.0);
+        require(innerRadius > 0 && outerRadius > innerRadius && thickness > 0 && rise > 0
+                && gapRadians > 0 && gapRadians < turn, "Invalid helical ring dimensions");
+        constexpr int stations = 32;
+        BRepOffsetAPI_ThruSections loft(true, false, 1e-7);
+        loft.CheckCompatibility(false);
+        for (int station = 0; station <= stations; ++station) {
+            const double fraction = static_cast<double>(station) / stations;
+            const double angle = gapRadians / 2 + (turn - gapRadians) * fraction;
+            const double x = std::cos(angle), y = std::sin(angle), z = rise * fraction;
+            BRepBuilderAPI_MakePolygon section;
+            section.Add(gp_Pnt(x * innerRadius, y * innerRadius, z));
+            section.Add(gp_Pnt(x * outerRadius, y * outerRadius, z));
+            section.Add(gp_Pnt(x * outerRadius, y * outerRadius, z + thickness));
+            section.Add(gp_Pnt(x * innerRadius, y * innerRadius, z + thickness));
+            section.Close();
+            require(section.IsDone(), "Cannot construct the helical ring profile");
+            loft.AddWire(section.Wire());
+        }
+        loft.Build();
+        require(loft.IsDone(), "OCCT helical ring loft failed");
+        return ownedShape(loft.Shape());
+    });
+}
+
+COMPAGO_API TopoDS_Shape* compago_hex_prism(double acrossFlats, double height, double z) noexcept
+{
+    return checked<TopoDS_Shape*>(nullptr, [&] {
+        const double flat = acrossFlats / 2;
+        const double corner = acrossFlats / std::sqrt(3.0);
+        BRepBuilderAPI_MakePolygon wire;
+        for (const auto& point : {gp_Pnt(corner, 0, z), gp_Pnt(corner / 2, flat, z),
+                 gp_Pnt(-corner / 2, flat, z), gp_Pnt(-corner, 0, z),
+                 gp_Pnt(-corner / 2, -flat, z), gp_Pnt(corner / 2, -flat, z)})
+            wire.Add(point);
+        wire.Close();
+        const auto face = BRepBuilderAPI_MakeFace(wire.Wire()).Face();
+        return ownedShape(BRepPrimAPI_MakePrism(face, gp_Vec(0, 0, height)).Shape());
+    });
+}
+
+COMPAGO_API TopoDS_Shape* compago_frustum(double bottomRadius, double topRadius, double height, double z) noexcept
+{
+    return checked<TopoDS_Shape*>(nullptr, [&] {
+        const gp_Ax2 axis(gp_Pnt(0, 0, z), gp::DZ());
+        return ownedShape(BRepPrimAPI_MakeCone(axis, bottomRadius, topRadius, height).Shape());
+    });
+}
+
+COMPAGO_API TopoDS_Shape* compago_intersect(const TopoDS_Shape* a, const TopoDS_Shape* b) noexcept
+{
+    return checked<TopoDS_Shape*>(nullptr, [&] {
+        BRepAlgoAPI_Common operation(*a, *b);
+        require(operation.IsDone() && !operation.HasErrors(), "OCCT intersection failed");
+        return ownedShape(operation.Shape());
+    });
+}
+
+COMPAGO_API int compago_width_y(const TopoDS_Shape* shape, double* width) noexcept
+{
+    return checked(-1, [&] {
+        Bnd_Box box;
+        BRepBndLib::AddOptimal(*shape, box, false, false);
+        *width = box.CornerMax().Y() - box.CornerMin().Y();
+        return 0;
+    });
+}
+
+COMPAGO_API int compago_contains(const TopoDS_Shape* shape, double x, double y, double z) noexcept
+{
+    return checked(-1, [&] {
+        TopExp_Explorer solids(*shape, TopAbs_SOLID);
+        require(solids.More(), "No solid to classify");
+        const BRepClass3d_SolidClassifier classifier(solids.Current(), gp_Pnt(x, y, z), 1e-7);
+        return classifier.State() == TopAbs_IN ? 1 : 0;
+    });
+}
+
+COMPAGO_API int compago_flats_y(const TopoDS_Shape* shape, double* width) noexcept
+{
+    return checked(-1, [&] {
+        double low = std::numeric_limits<double>::infinity(), high = -low;
+        for (TopExp_Explorer faces(*shape, TopAbs_FACE); faces.More(); faces.Next()) {
+            const BRepAdaptor_Surface surface(TopoDS::Face(faces.Current()));
+            if (surface.GetType() != GeomAbs_Plane) continue;
+            const auto plane = surface.Plane();
+            if (std::abs(std::abs(plane.Axis().Direction().Y()) - 1.0) > 1e-8) continue;
+            low = std::min(low, plane.Location().Y());
+            high = std::max(high, plane.Location().Y());
+        }
+        require(low < 0 && high > 0, "Missing opposite wrench flats");
+        *width = high - low;
+        return 0;
+    });
+}
+
+COMPAGO_API int compago_conical_faces(const TopoDS_Shape* shape) noexcept
+{
+    return checked(-1, [&] {
+        int count = 0;
+        for (TopExp_Explorer faces(*shape, TopAbs_FACE); faces.More(); faces.Next()) {
+            const BRepAdaptor_Surface surface(TopoDS::Face(faces.Current()));
+            if (surface.GetType() == GeomAbs_Cone) ++count;
+        }
+        return count;
+    });
+}
+
+COMPAGO_API TopoDS_Shape* compago_torus(double z, double major, double minor) noexcept
+{
+    return checked<TopoDS_Shape*>(nullptr, [&] {
+        return ownedShape(BRepPrimAPI_MakeTorus(gp_Ax2(gp_Pnt(0, 0, z), gp::DZ()), major, minor).Shape());
+    });
+}
+
+COMPAGO_API TopoDS_Shape* compago_cut(const TopoDS_Shape* a, const TopoDS_Shape* b) noexcept
+{
+    return checked<TopoDS_Shape*>(nullptr, [&] {
+        BRepAlgoAPI_Cut operation(*a, *b);
+        require(operation.IsDone() && !operation.HasErrors(), "OCCT cut failed");
+        return ownedShape(operation.Shape());
+    });
+}
+
+COMPAGO_API TopoDS_Shape* compago_fuse(const TopoDS_Shape* a, const TopoDS_Shape* b) noexcept
+{
+    return checked<TopoDS_Shape*>(nullptr, [&] {
+        BRepAlgoAPI_Fuse operation(*a, *b);
+        require(operation.IsDone() && !operation.HasErrors(), "OCCT fuse failed");
+        return ownedShape(operation.Shape());
+    });
+}
+
+COMPAGO_API int compago_measure(const TopoDS_Shape* shape, double* volume, double* lowerZ, double* upperZ) noexcept
+{
+    return checked(-1, [&] {
+        require(BRepCheck_Analyzer(*shape).IsValid(), "Invalid B-rep");
+        TopExp_Explorer solids(*shape, TopAbs_SOLID);
+        require(solids.More(), "No solid in the B-rep");
+        solids.Next();
+        require(!solids.More(), "Expected one solid in the B-rep");
+        GProp_GProps properties;
+        BRepGProp::VolumeProperties(*shape, properties, true);
+        require(properties.Mass() > 0, "Expected positive solid volume");
+        Bnd_Box box;
+        BRepBndLib::AddOptimal(*shape, box, false, false);
+        *volume = properties.Mass();
+        *lowerZ = box.CornerMin().Z();
+        *upperZ = box.CornerMax().Z();
+        return 0;
+    });
+}
+
+COMPAGO_API int compago_diameter(const TopoDS_Shape* shape, double z, double* diameter) noexcept
+{
+    return checked(-1, [&] {
+        double smallest = std::numeric_limits<double>::infinity();
+        for (TopExp_Explorer faces(*shape, TopAbs_FACE); faces.More(); faces.Next()) {
+            const BRepAdaptor_Surface surface(TopoDS::Face(faces.Current()));
+            if (surface.GetType() != GeomAbs_Cylinder) continue;
+            const auto axis = surface.Cylinder().Axis();
+            if (std::hypot(axis.Location().X(), axis.Location().Y()) > 1e-6
+                || std::abs(std::abs(axis.Direction().Z()) - 1.0) > 1e-6) continue;
+            Bnd_Box box;
+            BRepBndLib::AddOptimal(faces.Current(), box, false, false);
+            if (z >= box.CornerMin().Z() - 1e-7 && z <= box.CornerMax().Z() + 1e-7)
+                smallest = std::min(smallest, 2 * surface.Cylinder().Radius());
+        }
+        require(std::isfinite(smallest), "No coaxial cylindrical face at the inspection section");
+        *diameter = smallest;
+        return 0;
+    });
+}
+
+COMPAGO_API Document* compago_doc_create() noexcept
+{
+    return checked<Document*>(nullptr, [] { return new Document; });
+}
+
+COMPAGO_API int compago_doc_definition(Document* doc, const char* name, const TopoDS_Shape* shape) noexcept
+{
+    return checked(-1, [&] {
+        const auto label = shape ? doc->tool->AddShape(*shape, false) : doc->tool->NewShape();
+        TDataStd_Name::Set(label, TCollection_ExtendedString(name, true));
+        doc->definitions.push_back(label);
+        return static_cast<int>(doc->definitions.size()) - 1;
+    });
+}
+
+COMPAGO_API int compago_doc_insert(Document* doc, int parent, int child, double x, double y, double z) noexcept
+{
+    return checked(-1, [&] {
+        gp_Trsf pose;
+        pose.SetTranslation(gp_Vec(x, y, z));
+        const auto label = doc->tool->AddComponent(doc->definitions.at(parent),
+            doc->definitions.at(child), TopLoc_Location(pose));
+        require(!label.IsNull(), "XCAF insertion failed");
+        return 0;
+    });
+}
+
+COMPAGO_API int compago_step_write(Document* doc, const char* path) noexcept
+{
+    return checked(-1, [&] {
+        doc->tool->UpdateAssemblies();
+        STEPCAFControl_Writer writer;
+        DESTEP_Parameters parameters;
+        parameters.WriteSchema = DESTEP_Parameters::WriteMode_StepSchema_AP242DIS;
+        require(writer.Transfer(doc->doc, parameters), "STEP transfer failed");
+        require(writer.Write(path) == IFSelect_RetDone, "STEP write failed");
+        return 0;
+    });
+}
+
+COMPAGO_API StepTree* compago_step_read(const char* path) noexcept
+{
+    return checked<StepTree*>(nullptr, [&] {
+        Document doc;
+        STEPCAFControl_Reader reader;
+        require(reader.ReadFile(path) == IFSelect_RetDone && reader.Transfer(doc.doc),
+                "STEP round-trip reader failed");
+        TDF_LabelSequence roots;
+        doc.tool->GetFreeShapes(roots);
+        require(roots.Length() == 1, "Expected one STEP root product");
+        StepTree tree;
+        visit(tree, doc.tool, roots.Value(1), gp_Trsf(), -1);
+        return new StepTree(std::move(tree));
+    });
+}
+
+COMPAGO_API int compago_tree_count(const StepTree* tree) noexcept
+{
+    return static_cast<int>(tree->nodes.size());
+}
+
+COMPAGO_API int compago_tree_node(const StepTree* tree, int index, const char** name,
+                                int* parent, int* id, int* assembly, double* x, double* y, double* z) noexcept
+{
+    return checked(-1, [&] {
+        const auto& node = tree->nodes.at(index);
+        *name = node.name.c_str();
+        *parent = node.parent;
+        *id = node.definitionId;
+        *assembly = node.assembly ? 1 : 0;
+        *x = node.position.X();
+        *y = node.position.Y();
+        *z = node.position.Z();
+        return 0;
+    });
+}
+
+COMPAGO_API TopoDS_Shape* compago_tree_shape(const StepTree* tree, int index) noexcept
+{
+    return checked<TopoDS_Shape*>(nullptr, [&] { return ownedShape(tree->nodes.at(index).shape); });
+}

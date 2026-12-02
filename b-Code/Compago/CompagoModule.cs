@@ -1,0 +1,253 @@
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Globalization;
+using System.Text.Json;
+using HistoryVulcan.Core.Commands;
+using HistoryVulcan.Core.Modules;
+
+namespace Compago;
+
+/// <summary>Compago 的宿主装载入口。</summary>
+public sealed class CompagoModule : IModuleContextAware
+{
+    private const string TwinBearingCommand = CompagoIdentity.Domain + ".support.twin_bearing";
+    private const string NutCommand = CompagoIdentity.Domain + ".fastener.nut";
+    private const string ScrewCommand = CompagoIdentity.Domain + ".fastener.screw";
+    private const string WasherCommand = CompagoIdentity.Domain + ".fastener.washer";
+
+    public void Attach(IModuleContext context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        var twinBearing = new CommandDescriptor
+        {
+            Name = TwinBearingCommand,
+            CommandClass = "support",
+            Summary = "生成双列轴承座并导出保留装配层级的 STEP",
+            Example = TwinBearingCommand + " shaft_diameter_mm=25 spacing_mm=84",
+            Parameters =
+            [
+                new() { Name = "shaft_diameter_mm", Type = ParamType.Double, Required = true,
+                    Description = "阶梯轴轴颈直径，单位 mm，允许 18–26" },
+                new() { Name = "spacing_mm", Type = ParamType.Double, Required = true,
+                    Description = "两列轴承的中心距，单位 mm，允许 32–140" },
+            ],
+            Handler = input => ExportTwinBearingAsync(input, context.Environment),
+        };
+        var hexNut = new CommandDescriptor
+        {
+            Name = NutCommand,
+            CommandClass = "fastener",
+            Summary = "按螺纹规格和类型生成六角螺母 STEP",
+            Example = NutCommand + " size=M10x1.25 type=thin",
+            Parameters =
+            [
+                new() { Name = "size", Required = true, AllowedValues = HexNutSpecs.Sizes(),
+                    Description = "螺纹规格选项，M10 为粗牙、M10x1.25 为细牙；微型可选 M0.6 或 M0.8" },
+                new() { Name = "type", Required = true, AllowedValues = HexNutSpecs.Types(),
+                    Description = "A/B/C 普通型、thin 无倒角薄型、micro 微型、high 2 型加高、flange 六角法兰面、nylon 尼龙锁紧" },
+            ],
+            Handler = input => ExportHexNutAsync(input, context.Environment),
+        };
+        var screw = new CommandDescriptor
+        {
+            Name = ScrewCommand,
+            CommandClass = "fastener",
+            Summary = "按标准直径、长度和头型生成螺钉或螺栓 STEP",
+            Example = ScrewCommand + " size=M6 length=20 head=cap",
+            Parameters =
+            [
+                new() { Name = "size", Required = true, AllowedValues = ScrewSpecs.Sizes(),
+                    Description = "公制粗牙公称直径选项，例如 M6；可用直径随头型而定" },
+                new() { Name = "length", Required = true, AllowedValues = ScrewSpecs.Lengths(),
+                    Description = "公称长度选项，单位 mm；沉头量总长，其余从头底量至杆端；按头型和直径查表" },
+                new() { Name = "head", Required = true, AllowedValues = ScrewSpecs.Heads(),
+                    Description = "cap 内六角圆柱头、countersunk 内六角沉头、round 内六角平圆头、hex 全牙六角头、hex_bolt 半牙六角头、hex_flange 六角法兰头" },
+            ],
+            Handler = input => ExportScrewAsync(input, context.Environment),
+        };
+        var washer = new CommandDescriptor
+        {
+            Name = WasherCommand,
+            CommandClass = "fastener",
+            Summary = "按国标规格生成平垫、大平垫或开口弹垫 STEP",
+            Example = WasherCommand + " size=M8 type=large",
+            Parameters =
+            [
+                new() { Name = "size", Required = true, AllowedValues = WasherSpecs.Sizes(),
+                    Description = "配套螺栓的公称规格选项，例如 M8；孔径、外径和厚度由类型与规格确定" },
+                new() { Name = "type", Required = true, AllowedValues = WasherSpecs.Types(),
+                    Description = "flat A级平垫、large A级大平垫、spring 标准型开口弹垫（自由状态）" },
+            ],
+            Handler = input => ExportWasherAsync(input, context.Environment),
+        };
+        context.RegisterCommands(registrar =>
+        {
+            registrar.Register(twinBearing);
+            registrar.Register(hexNut);
+            registrar.Register(screw);
+            registrar.Register(washer);
+            CompagoPage.Register(registrar,
+                [new("双列轴承座", "轴承座", twinBearing, "STEP AP242"), new("螺母", "紧固件", hexNut, "STEP AP242"),
+                    new("螺钉", "紧固件", screw, "STEP AP242"), new("垫圈", "紧固件", washer, "STEP AP242")]);
+        });
+    }
+
+    private static async Task<CommandResult> ExportTwinBearingAsync(CommandContext input, IModuleEnvironment environment)
+    {
+        var diameter = input.GetDouble("shaft_diameter_mm");
+        var spacing = input.GetDouble("spacing_mm");
+        if (!(diameter is >= 18 and <= 26 && spacing is >= 32 and <= 140))
+            return CommandResult.Fail("轴径须为 18–26 mm，两列轴承中心距须为 32–140 mm。");
+
+        return await ExportAsync(input, environment, FormattableString.Invariant($"twin-bearing-d{diameter}-s{spacing}"),
+            ["--build-report", diameter.ToString("R", CultureInfo.InvariantCulture),
+                spacing.ToString("R", CultureInfo.InvariantCulture)],
+            "正在生成轴承座，并回读 STEP 校验装配层级与位姿。",
+            (destination, measurements) =>
+            {
+                var assemblies = measurements.GetProperty("assembly_count").GetInt32();
+                var parts = measurements.GetProperty("part_count").GetInt32();
+                return CommandResult.Ok($"已回读验证 STEP AP242（{assemblies} 个装配节点、{parts} 个实体实例）\n{destination}",
+                    new { step_path = destination, shaft_diameter_mm = diameter, spacing_mm = spacing, measurements });
+            });
+    }
+
+    private static Task<CommandResult> ExportHexNutAsync(CommandContext input, IModuleEnvironment environment)
+    {
+        HexNutSpecs.Spec spec;
+        try
+        {
+            spec = HexNutSpecs.Resolve(input.RequireString("size"), input.RequireString("type"));
+        }
+        catch (ArgumentException error)
+        {
+            return Task.FromResult(CommandResult.Fail(error.Message));
+        }
+
+        return ExportAsync(input, environment, $"nut-{spec.Thread}-{spec.Type}",
+            ["--build-nut-report", input.RequireString("size"), spec.Type],
+            "正在生成六角螺母，并回读 STEP 校验实体和尺寸。",
+            (destination, specification) => CommandResult.Ok(
+                FormattableString.Invariant($"已回读验证 {spec.Thread} 螺母，厚 {spec.Thickness:G29} mm、对边 {spec.AcrossFlats} mm\n{destination}"),
+                new { step_path = destination, specification }));
+    }
+
+    private static Task<CommandResult> ExportScrewAsync(CommandContext input, IModuleEnvironment environment)
+    {
+        ScrewSpecs.Spec spec;
+        try
+        {
+            spec = ScrewSpecs.Resolve(input.RequireString("size"), input.RequireString("length"), input.RequireString("head"));
+        }
+        catch (ArgumentException error)
+        {
+            return Task.FromResult(CommandResult.Fail(error.Message));
+        }
+
+        var row = spec.Dimensions;
+        return ExportAsync(input, environment, $"screw-{row.Head.Id}-{spec.Designation}",
+            ["--build-screw-report", row.Size, spec.Length.ToString("G29", CultureInfo.InvariantCulture), row.Head.Id],
+            "正在生成螺钉或螺栓，并回读 STEP 校验实体和尺寸。",
+            (destination, specification) => CommandResult.Ok(
+                $"已回读验证 {spec.Designation} {row.Head.Title}\n{destination}",
+                new { step_path = destination, specification }));
+    }
+
+    private static Task<CommandResult> ExportWasherAsync(CommandContext input, IModuleEnvironment environment)
+    {
+        WasherSpecs.Spec spec;
+        try
+        {
+            spec = WasherSpecs.Resolve(input.RequireString("size"), input.RequireString("type"));
+        }
+        catch (ArgumentException error)
+        {
+            return Task.FromResult(CommandResult.Fail(error.Message));
+        }
+
+        return ExportAsync(input, environment, $"washer-{spec.Family.Id}-{spec.Size}",
+            ["--build-washer-report", spec.Size, spec.Family.Id],
+            "正在生成垫圈，并回读 STEP 校验实体和尺寸。",
+            (destination, specification) => CommandResult.Ok(
+                $"已回读验证 {spec.Size} {spec.Family.Title}\n{destination}",
+                new { step_path = destination, specification }));
+    }
+
+    private static async Task<CommandResult> ExportAsync(CommandContext input, IModuleEnvironment environment,
+        string stem, string[] arguments, string progress,
+        Func<string, JsonElement, CommandResult> resultFactory)
+    {
+        var engineDirectory = Path.Combine(environment.PackageDirectory, "engine");
+        var engine = Path.Combine(engineDirectory, "Compago.Engine.dll");
+        if (!File.Exists(engine) || !File.Exists(Path.Combine(engineDirectory, "compago_occt.dll")))
+            return CommandResult.Fail("Compago 候选包缺少 OCCT 生成器运行时。");
+
+        var exportDirectory = Path.Combine(environment.DataDirectory, "exports");
+        var id = Guid.NewGuid().ToString("N");
+        var destination = Path.Combine(exportDirectory, stem + "-" + id + ".step");
+        var stagedStep = Path.Combine(exportDirectory, "." + id + ".step");
+        var stagedReport = Path.Combine(exportDirectory, "." + id + ".json");
+        try
+        {
+            Directory.CreateDirectory(exportDirectory);
+            var start = new ProcessStartInfo(Path.Combine(Environment.GetFolderPath(
+                Environment.SpecialFolder.ProgramFiles), "dotnet", "dotnet.exe"))
+            {
+                WorkingDirectory = engineDirectory,
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                StandardErrorEncoding = System.Text.Encoding.UTF8,
+            };
+            start.Environment["PATH"] = engineDirectory + Path.PathSeparator
+                + Environment.GetEnvironmentVariable("PATH");
+            foreach (var arg in arguments.Prepend(engine).Append(stagedStep).Append(stagedReport))
+                start.ArgumentList.Add(arg);
+
+            input.Cancellation.ThrowIfCancellationRequested();
+            input.Progress?.Report(progress);
+            using var worker = Process.Start(start) ?? throw new InvalidOperationException("无法启动 Compago 生成器。");
+            var log = worker.StandardOutput.ReadToEndAsync();
+            var errors = worker.StandardError.ReadToEndAsync();
+            try
+            {
+                await worker.WaitForExitAsync(input.Cancellation);
+            }
+            catch (OperationCanceledException)
+            {
+                try { worker.Kill(entireProcessTree: true); }
+                catch (InvalidOperationException) when (worker.HasExited) { }
+                await worker.WaitForExitAsync();
+                await Task.WhenAll(log, errors);
+                throw;
+            }
+
+            await Task.WhenAll(log, errors);
+            if (worker.ExitCode != 0)
+                return CommandResult.Fail($"Compago 生成或回读失败（退出码 {worker.ExitCode}）：{errors.Result.Trim()}");
+
+            using var report = JsonDocument.Parse(await File.ReadAllTextAsync(stagedReport, input.Cancellation));
+            var reply = resultFactory(destination, report.RootElement.Clone());
+            input.Cancellation.ThrowIfCancellationRequested();
+            File.Move(stagedStep, destination);
+            return reply;
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or Win32Exception or JsonException)
+        {
+            return CommandResult.Fail($"Compago 导出失败：{error.Message}");
+        }
+        finally
+        {
+            DeleteStagedFile(stagedReport);
+            DeleteStagedFile(stagedStep);
+        }
+    }
+
+    private static void DeleteStagedFile(string path)
+    {
+        try { File.Delete(path); }
+        catch (IOException) { }
+        catch (UnauthorizedAccessException) { }
+    }
+}

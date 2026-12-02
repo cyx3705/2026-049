@@ -1,0 +1,192 @@
+using System.Diagnostics;
+using System.IO.Compression;
+using System.Reflection;
+using System.Text;
+using System.Text.Json;
+using Compago;
+
+Console.OutputEncoding = Encoding.UTF8;
+TestVersionsAgree();
+Console.WriteLine("PASS Compago identity and version");
+await TestHostLoadsPackage();
+Console.WriteLine("PASS Compago probe with generation command and read-only page");
+
+static void TestVersionsAgree()
+{
+    var manifest = ReadManifest(Path.Combine(AppContext.BaseDirectory, "module.manifest.json"));
+    Equal(CompagoIdentity.Name, manifest.GetProperty("name").GetString()!);
+    Equal(CompagoIdentity.Name + ".dll", manifest.GetProperty("artifact").GetString()!);
+    Equal(new ModuleInfo().Version, manifest.GetProperty("version").GetString()!);
+    Equal(CompagoIdentity.Name, new ModuleInfo().ModuleName);
+    Equal(CompagoIdentity.Description, manifest.GetProperty("description").GetString()!);
+}
+
+static async Task TestHostLoadsPackage()
+{
+    var root = Path.Combine(Path.GetTempPath(), CompagoIdentity.Name + ".Tests", Guid.NewGuid().ToString("N"));
+    var package = Path.Combine(root, CompagoIdentity.Name);
+    Directory.CreateDirectory(package);
+    try
+    {
+        var manifest = ReadManifest(Path.Combine(AppContext.BaseDirectory, "module.manifest.json"));
+        foreach (var file in new[]
+                 {
+                     "module.manifest.json",
+                     manifest.GetProperty("artifact").GetString()!,
+                     manifest.GetProperty("docs").GetString()!,
+                 })
+        {
+            var from = Path.Combine(AppContext.BaseDirectory, file);
+            True(File.Exists(from), $"构建产物缺少 {file}");
+            File.Copy(from, Path.Combine(package, file));
+        }
+
+        // 宿主 7.0 起只接受 nupkg；只在临时目录构造测试候选，不安装或修改运行区。
+        var archive = Path.Combine(root, CompagoIdentity.Name + ".nupkg");
+        WriteNugetPackage(package, archive, manifest.GetProperty("version").GetString()!);
+
+        var reply = await Probe(archive);
+        True(reply.GetProperty("data").ValueKind == JsonValueKind.Object, "宿主探针未返回装载数据：" + reply.GetRawText());
+        var module = reply.GetProperty("data").GetProperty("module");
+        True(module.GetProperty("attached").GetBoolean(),
+            "宿主没有接上模块：" + string.Join("；", module.GetProperty("attachFailures").EnumerateArray().Select(item => item.GetString()))
+            + "；诊断：" + string.Join("；", reply.GetProperty("diagnostics").EnumerateArray().Select(item => item.GetString())));
+        Equal(CompagoIdentity.Name, module.GetProperty("name").GetString());
+        Equal(7, module.GetProperty("commandCount").GetInt32());
+
+        var page = (await ReadPageProtocol(archive, "compago.ui.describe")).GetProperty("pages")[0];
+        Equal(CompagoIdentity.Domain, page.GetProperty("id").GetString());
+        Equal(CompagoIdentity.PageOwner, page.GetProperty("scene").GetString());
+        var children = page.GetProperty("content").GetProperty("children");
+        Equal(2, children.GetArrayLength());
+        var filter = children[0].GetProperty("rows")[0].GetProperty("widgets")[0];
+        Equal("choices", filter.GetProperty("kind").GetString());
+        var binding = children[1].GetProperty("dataSource");
+        Equal("compago.ui.data", binding.GetProperty("command").GetString());
+        Equal("{selection." + filter.GetProperty("channel").GetString() + ".value}",
+            binding.GetProperty("args").GetProperty("category").GetString());
+        True(!filter.TryGetProperty("commitAction", out _) && !children[1].TryGetProperty("rowActions", out _),
+            "只读页面不得声明操作。");
+        Equal(0, (await ReadPageProtocol(archive, "compago.ui.actions")).GetProperty("actions").GetArrayLength());
+
+        var category = filter.GetProperty("options")[1].GetString();
+        var rows = await ReadPageProtocol(archive, "compago.ui.data category=" + category);
+        Equal(1, rows.GetArrayLength());
+        Equal("compago.support.twin_bearing", rows[0].GetProperty("command").GetString());
+        var fasteners = await ReadPageProtocol(archive, "compago.ui.data category=" + filter.GetProperty("options")[2].GetString());
+        Equal(3, fasteners.GetArrayLength());
+        Equal("螺母", fasteners[0].GetProperty("title").GetString());
+        Equal("compago.fastener.nut", fasteners[0].GetProperty("command").GetString());
+        Equal(0, (await ReadPageProtocol(archive, "compago.ui.data category=unknown")).GetArrayLength());
+        Equal("size, type", fasteners[0].GetProperty("parameters").GetString());
+        Equal("螺钉", fasteners[1].GetProperty("title").GetString());
+        Equal("compago.fastener.screw", fasteners[1].GetProperty("command").GetString());
+        Equal("size, length, head", fasteners[1].GetProperty("parameters").GetString());
+        Equal("垫圈", fasteners[2].GetProperty("title").GetString());
+        Equal("compago.fastener.washer", fasteners[2].GetProperty("command").GetString());
+        Equal("size, type", fasteners[2].GetProperty("parameters").GetString());
+        await ExpectRejection(archive, "compago.fastener.washer size=M2 type=large", "可选 M3");
+        await ExpectRejection(archive, "compago.fastener.washer size=M64 type=spring", "M48");
+        await ExpectRejection(archive, "compago.fastener.washer size=M7 type=flat", "M8");
+        await ExpectRejection(archive, "compago.fastener.screw size=M3 length=20 head=hex_flange", "M5");
+        await ExpectRejection(archive, "compago.fastener.screw size=M6 length=6 head=countersunk", "12");
+        await ExpectRejection(archive, "compago.fastener.screw size=M6 length=17 head=cap", "16");
+        await ExpectRejection(archive, "compago.fastener.nut size=M10 type=thin pitch_mm=1.25", "未知参数");
+        await ExpectRejection(archive, "compago.fastener.nut size=M10x1.1 type=thin", "M10x1.25");
+        await ExpectRejection(archive, "compago.fastener.nut size=M10x1.25 type=C", "请选 size=M10");
+        await ExpectRejection(archive, "compago.fastener.nut size=M10 type=B", "type=A");
+        await ExpectRejection(archive, "compago.fastener.nut size=M0.6 type=A", "type=micro");
+        await ExpectRejection(archive, "compago.fastener.nut size=M18 type=high", "M18x1.5");
+        await ExpectRejection(archive, "compago.fastener.nut size=M20x2 type=flange", "M20x1.5");
+        await ExpectRejection(archive, "compago.fastener.nut size=M18x1.5 type=nylon", "M20x1.5");
+    }
+    finally
+    {
+        if (Directory.Exists(root))
+            Directory.Delete(root, recursive: true);
+    }
+}
+
+// 调已发布宿主的 `HistoryVulcan.Cli.exe --probe`：宿主根目录在构建时写进本程序集（见 csproj 的 HistoryVulcanHostRoot）。
+static async Task<JsonElement> ReadPageProtocol(string package, string command)
+{
+    var probe = await Probe(package, command);
+    True(probe.GetProperty("success").GetBoolean(), probe.GetRawText());
+    var result = probe.GetProperty("data").GetProperty("result");
+    True(result.GetProperty("success").GetBoolean(), result.GetRawText());
+    return result.GetProperty("data");
+}
+
+static async Task ExpectRejection(string package, string command, string hint)
+{
+    var probe = await Probe(package, command);
+    True(!probe.GetProperty("success").GetBoolean(), "应拒绝表外规格：" + command);
+    var message = probe.GetProperty("data").GetProperty("result").GetProperty("message").GetString();
+    True(message?.Contains(hint, StringComparison.Ordinal) == true, "提示应包含可用规格：" + message);
+}
+
+static async Task<JsonElement> Probe(string package, string? command = null)
+{
+    var hostRoot = Assembly.GetExecutingAssembly()
+        .GetCustomAttributes<AssemblyMetadataAttribute>()
+        .FirstOrDefault(item => item.Key == "HistoryVulcanHostRoot")?.Value;
+    if (string.IsNullOrEmpty(hostRoot))
+        throw new InvalidOperationException("构建时没有写入 HistoryVulcanHostRoot。");
+    var cli = Path.Combine(hostRoot, "HistoryVulcan.Cli.exe");
+    True(File.Exists(cli), $"找不到宿主命令行：{cli}（宿主 5.9.0 起提供 --probe）");
+
+    var start = new ProcessStartInfo(cli)
+    {
+        RedirectStandardOutput = true,
+        RedirectStandardError = true,
+        UseShellExecute = false,
+        StandardOutputEncoding = Encoding.UTF8,
+    };
+    foreach (var argument in new[] { "--probe", package, "--format", "json" })
+        start.ArgumentList.Add(argument);
+    if (command is not null)
+    {
+        start.ArgumentList.Add("--cli");
+        start.ArgumentList.Add(command);
+    }
+
+    using var process = Process.Start(start)!;
+    var output = await process.StandardOutput.ReadToEndAsync();
+    var error = await process.StandardError.ReadToEndAsync();
+    await process.WaitForExitAsync();
+    True(output.TrimStart().StartsWith('{'), $"--probe 没有输出 JSON（退出码 {process.ExitCode}）：{output}{error}");
+    using var document = JsonDocument.Parse(output);
+    return document.RootElement.Clone();
+}
+
+static JsonElement ReadManifest(string path)
+{
+    using var document = JsonDocument.Parse(File.ReadAllText(path));
+    return document.RootElement.Clone();
+}
+
+// 与 eng/Build-*Package.ps1 同一格式：大写十六进制、两个空格、正斜杠路径、无 BOM。
+// 与宿主实际 nupkg 相同：nuspec 与模块有效载荷平铺，不带运行区状态或数据。
+static void WriteNugetPackage(string package, string archive, string version)
+{
+    File.WriteAllText(Path.Combine(package, CompagoIdentity.Name + ".nuspec"), $"""
+        <?xml version="1.0" encoding="utf-8"?>
+        <package xmlns="http://schemas.microsoft.com/packaging/2013/05/nuspec.xsd">
+          <metadata><id>{CompagoIdentity.Name}</id><version>{version}</version>
+          <authors>HistoryVulcan</authors><description>{CompagoIdentity.Name}</description></metadata>
+        </package>
+        """, new UTF8Encoding(false));
+    ZipFile.CreateFromDirectory(package, archive);
+}
+
+static void True(bool condition, string message)
+{
+    if (!condition)
+        throw new InvalidOperationException(message);
+}
+
+static void Equal<T>(T expected, T actual)
+{
+    if (!EqualityComparer<T>.Default.Equals(expected, actual))
+        throw new InvalidOperationException($"期望 {expected}，实际 {actual}");
+}

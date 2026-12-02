@@ -6,33 +6,39 @@
     "strictValidationArgument": "-Instantiation"
   },
   "project": {
-    "id": "0000-002",
-    "name": "ModuleReady",
-    "title": "OneHistory \u5BBF\u4E3B\u6A21\u5757\u8D77\u6B65\u6A21\u677F",
+    "id": "2026-049",
+    "name": "Compago",
+    "title": "Compago 个人代码化零件与结构库",
     "kind": [
-      "template",
       "software",
       "appshell-module"
     ],
-    "status": "template",
-    "version": "0.1.1",
+    "status": "active",
+    "version": "0.1.10",
     "branch": "main"
   },
   "paths": {
     "activeRoots": [
       "b-Office",
-      "b-Code/HistoryExemplum",
-      "b-Code/HistoryExemplum.Tests",
-      "b-Code"
+      "b-Code/Compago",
+      "b-Code/Compago.Tests",
+      "b-Code",
+      "b-Code/Compago.Engine",
+      "b-Code/LegacyBearing049",
+      "b-Samples",
+      "b-module-SW"
     ],
     "sourceRoots": [
-      "b-Code/HistoryExemplum",
-      "b-Code/HistoryExemplum.Tests"
+      "b-Code/Compago",
+      "b-Code/Compago.Tests",
+      "b-Code/Compago.Engine",
+      "b-Code/LegacyBearing049"
     ],
     "generatedRoots": [
       "b-Code/**/bin",
       "b-Code/**/obj",
-      "z-Publish"
+      "z-Publish",
+      "build"
     ],
     "archiveRoots": [
       "z-Publish/history"
@@ -47,20 +53,22 @@
     ]
   },
   "documents": {
-    "conventions": "b-Office/\u73B0\u884C\u7EA6\u5B9A.md"
+    "conventions": "b-Office/现行约定.md"
   },
   "commands": {
     "setup": null,
-    "build": "dotnet build .\\b-Code\\HistoryExemplum\\HistoryExemplum.csproj -c Release -p:NuGetAudit=false",
-    "test": "dotnet run --project .\\b-Code\\HistoryExemplum.Tests\\HistoryExemplum.Tests.csproj -c Release -p:NuGetAudit=false",
+    "build": "dotnet build .\\b-Code\\Compago\\Compago.csproj -c Release -p:NuGetAudit=false",
+    "test": "dotnet run --project .\\b-Code\\Compago.Tests\\Compago.Tests.csproj -c Release -p:NuGetAudit=false",
     "verify": "powershell -NoProfile -ExecutionPolicy Bypass -File .\\b-Code\\Test-ProjectContract.ps1 -Instantiation",
     "run": null,
-    "package": "powershell -NoProfile -ExecutionPolicy Bypass -File .\\b-Code\\HistoryExemplum\\eng\\Build-HistoryExemplumPackage.ps1"
+    "package": "pwsh -NoProfile -File .\\b-Code\\Compago\\eng\\Build-CompagoPackage.ps1 -OcctSdkRoot <SDK解压目录>"
   },
   "externalDependencies": [
-    "HistoryVulcan 5.1.2 \u6216\u66F4\u65B0\u7684\u53D1\u5E03\u5FEB\u7167\uFF1AC:\\OneHistory\\HistoryClio\\2026-023-HistoryVulcan\\z-Publish",
-    ".NET 8 SDK \u4E0E Windows Desktop Runtime\uFF08\u76EE\u6807\u6846\u67B6 net8.0-windows\uFF09",
-    "HistoryAurora\uFF08\u53EF\u9009\uFF09\uFF1A\u9875\u9762\u7531\u5B83\u6309\u63CF\u8FF0\u534F\u8BAE\u6E32\u67D3\uFF1B\u6CA1\u6709\u5B83\u6307\u4EE4\u7167\u6837\u80FD\u5728\u63A7\u5236\u53F0\u6267\u884C"
+    "HistoryVulcan 7.0 或更新的 nupkg 宿主发布快照",
+    "HistoryAurora（可选，用于渲染只读目录页）",
+    ".NET 8 SDK 与 Windows Desktop Runtime（目标框架 net8.0-windows）",
+    "OCCT 7.9.3 Windows x64 合并 SDK、MSVC、CMake 和 Ninja（构建候选包）",
+    "Microsoft Visual C++ x64 Redistributable（执行 OCCT 生成器）"
   ],
   "contextExclusions": [
     "z-Publish/**",
@@ -68,18 +76,66 @@
     "**/obj/**",
     "**/node_modules/**",
     "**/.vs/**",
-    "artifacts/**"
+    "artifacts/**",
+    "build/**",
+    "b-Code/LegacyBearing049/third_party/**",
+    "b-Samples/**",
+    "b-module-SW/**"
   ],
   "publish": {
-    "versionProps": "b-Code\\HistoryExemplum\\HistoryExemplumVersion.props",
-    "versionProperty": "HistoryExemplumVersion",
-    "sourceManifest": "b-Code\\HistoryExemplum\\module.manifest.json",
+    "versionProps": "b-Code\\Compago\\CompagoVersion.props",
+    "versionProperty": "CompagoVersion",
+    "sourceManifest": "b-Code\\Compago\\module.manifest.json",
     "package": {
-      "project": "b-Code\\HistoryExemplum\\HistoryExemplum.csproj",
+      "project": "b-Code\\Compago\\Compago.csproj",
       "files": [
-        "HistoryExemplum.dll",
-        "HistoryExemplum.xml",
-        "module.manifest.json"
+        "Compago.dll",
+        "Compago.xml",
+        "module.manifest.json",
+        "engine/Compago.Engine.dll",
+        "engine/Compago.Engine.deps.json",
+        "engine/Compago.Engine.runtimeconfig.json",
+        "engine/compago_occt.dll",
+        "engine/TKBO.dll",
+        "engine/TKBool.dll",
+        "engine/TKBRep.dll",
+        "engine/TKCAF.dll",
+        "engine/TKCDF.dll",
+        "engine/TKDE.dll",
+        "engine/TKDESTEP.dll",
+        "engine/TKernel.dll",
+        "engine/TKFillet.dll",
+        "engine/TKG2d.dll",
+        "engine/TKG3d.dll",
+        "engine/TKGeomAlgo.dll",
+        "engine/TKGeomBase.dll",
+        "engine/TKHLR.dll",
+        "engine/TKLCAF.dll",
+        "engine/TKMath.dll",
+        "engine/TKMesh.dll",
+        "engine/TKOffset.dll",
+        "engine/TKPrim.dll",
+        "engine/TKService.dll",
+        "engine/TKShHealing.dll",
+        "engine/TKTopAlgo.dll",
+        "engine/TKV3d.dll",
+        "engine/TKVCAF.dll",
+        "engine/TKXCAF.dll",
+        "engine/TKXSBase.dll",
+        "engine/avcodec-57.dll",
+        "engine/avformat-57.dll",
+        "engine/avutil-55.dll",
+        "engine/FreeImage.dll",
+        "engine/freetype.dll",
+        "engine/jemalloc.dll",
+        "engine/openvr_api.dll",
+        "engine/swscale-4.dll",
+        "engine/tbb12.dll",
+        "engine/licenses/occt-LICENSE_LGPL_21.txt",
+        "engine/licenses/occt-OCCT_LGPL_EXCEPTION.txt",
+        "engine/licenses/freeimage-license-fi.txt",
+        "engine/licenses/freetype-LICENSE.TXT",
+        "engine/licenses/tbb-LICENSE.txt"
       ]
     },
     "validation": [
@@ -88,12 +144,12 @@
         "arguments": [
           "run",
           "--project",
-          "b-Code\\HistoryExemplum.Tests\\HistoryExemplum.Tests.csproj",
+          "b-Code\\Compago.Tests\\Compago.Tests.csproj",
           "-c",
           "Release",
           "-p:NuGetAudit=false"
         ],
-        "description": "Run HistoryExemplum offline tests"
+        "description": "Run Compago offline tests"
       }
     ]
   }

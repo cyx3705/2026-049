@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "type": "HistoryVulcan.Module",
+  "name": "Compago",
+  "version": "0.1.10",
+  "description": "个人代码化零件与结构库",
+  "artifact": "Compago.dll",
+  "docs": "Compago.xml",
+  "ui": true,
+  "pinned": false
+}

@@ -101,3 +101,14 @@ Thumbs.db
 !z-*/
 !z-*/**
 # HistoryJanus managed end
+
+# Compago local output and legacy template rules
+z-Unused/**/*.eod
+z-Unused/**/*.eox
+z-Unused/**/*.elk
+z-Unused/**/*.flk
+z-Unused/**/*.lck
+z-Unused/**/*.slk
+z-Unused/**/*.xlk
+/build/
+/out/
