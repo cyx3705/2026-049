@@ -65,6 +65,8 @@ internal sealed class Geometry : IDisposable
     internal Shape Cylinder(double diameter, double z, double height, double x = 0, double y = 0) =>
         Own(Native.Cylinder(x, y, z, diameter, height));
     internal Shape Sphere(double radius, double z = 0) => Own(Native.Sphere(radius, z));
+    internal Shape Barrel(double middleRadius, double endRadius, double length) =>
+        Own(Native.Barrel(middleRadius, endRadius, length));
     internal unsafe Shape RevolveProfile(ReadOnlySpan<double> section)
     {
         fixed (double* points = section)

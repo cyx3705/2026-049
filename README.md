@@ -18,9 +18,26 @@ compago.support.twin_bearing shaft_diameter_mm=25 spacing_mm=84
 compago.bearing.generate type=deep_groove_ball size=25x52x15 closure=shield
 compago.bearing.generate type=angular_contact_ball size=25x52x15 closure=open
 compago.bearing.generate type=cylindrical_roller size=25x52x15 closure=open
+compago.bearing.generate type=tapered_roller size=25x52x16.25 closure=open
+compago.bearing.generate type=thrust_ball size=25x42x11 closure=open
+compago.bearing.generate type=needle_roller size=25x42x17 closure=open
+compago.bearing.generate type=self_aligning_ball size=25x52x15 closure=open
+compago.bearing.generate type=spherical_roller size=25x52x18 closure=open
+compago.bearing.generate type=double_row_angular_contact_ball size=25x52x20.6 closure=open
+compago.bearing.generate type=thrust_cylindrical_roller size=25x42x11 closure=open
+compago.bearing.generate type=thrust_needle_roller size=25x42x4 closure=open
+compago.bearing.generate type=thrust_spherical_roller size=60x130x42 closure=open
+compago.bearing.generate type=double_row_deep_groove_ball size=25x52x18 closure=open
+compago.bearing.generate type=cylindrical_roller_nn size=100x140x40 closure=open
+compago.bearing.generate type=cylindrical_roller_nnu size=100x140x40 closure=open
+compago.bearing.generate type=flanged_miniature_ball size=4x9x2.5 closure=open
+compago.bearing.generate type=instrument_precision_ball size=4x9x2.5 closure=open
+compago.bearing.generate type=instrument_precision_roller size=4x9x2.5 closure=open
+compago.bearing.generate type=magneto_e size=10x28x8 closure=open
+compago.bearing.generate type=magneto_en size=10x28x8 closure=open
 ```
 
-`type`、`size`、`closure` 都是离散选项。深沟球有开式、双面防尘盖、双面密封，单列角接触球、NU 型圆柱滚子收录开式。输出为 STEP AP242 装配。[规格表和几何范围](b-Office/现行约定.md#轴承离散规格)
+`type`、`size`、`closure` 都是离散选项。深沟球有开式、双面防尘盖、双面密封。其他截面均收录开式。输出为 STEP AP242 装配。[规格表和几何范围](b-Office/现行约定.md#轴承离散规格)
 
 Aurora 的 Compago 只读目录页按分类列出指令、参数和输出。
 
@@ -103,6 +120,11 @@ compago.render.views step_path="C:/models/part.step"
 | [螺钉与螺栓 STEP 样件](b-Samples/ScrewFamilies/README.md) | 六类头型和 M1.6 小规格样件 |
 | [垫圈 STEP 样件](b-Samples/WasherFamilies/README.md) | M6 和 M10 的平垫、大平垫和开口弹垫 |
 | [轴承 STEP 样件](b-Samples/BearingFamilies/README.md) | 6205、7205 和 NU 205 同尺寸截面对照，以及其他深沟球样件 |
+| [圆锥滚子、推力球和滚针 STEP 样件](b-Samples/BearingTaperThrustNeedle/README.md) | 30205、51105 和 NA 4905，各为 25 mm 孔径 |
+| [调心球、调心滚子和双列角接触球 STEP 样件](b-Samples/BearingDoubleRow/README.md) | 1205 ETN9、22205 E 和 3205 A 的同孔径剖切对照 |
+| [三种推力滚子轴承 STEP 样件](b-Samples/BearingThrustRollers/README.md) | 81105 TN、AXK 2542 配双 AS 和 29412 E 的剖切对照 |
+| [双列向心球及 NN、NNU STEP 样件](b-Samples/BearingDoubleRowRadial/README.md) | 4205 ATN9、NN4920、NNU4920 与挡边剖切对照 |
+| [凸缘微型、仪表精密及 Magneto STEP 样件](b-Samples/BearingMiniatureInstrumentMagneto/README.md) | F684、公制仪表球和 E10 的剖切对照 |
 
 ## 验证模块基线
 

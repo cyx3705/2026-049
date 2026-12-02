@@ -8,8 +8,9 @@ internal static class OpenBearing
     {
         var dimensions = spec.Dimensions;
         using var geometry = new Geometry();
+        var instrument = spec.Type == BearingSpecs.InstrumentPrecisionRoller;
         var section = dimensions.Nu is { } profile
-            ? Cylindrical(geometry, dimensions, profile)
+            ? Cylindrical(geometry, dimensions, profile, instrument ? 0.07 : 0.12)
             : Angular(geometry, dimensions);
         var middle = dimensions.Width / 2.0;
         var cage = BearingGeometry.WindowCage(geometry, dimensions.ElementCount, section.Pitch, middle,
@@ -46,9 +47,12 @@ internal static class OpenBearing
         {
             type = spec.Type, size = dimensions.Size, closure = spec.Closure.Id, catalog = spec.Family.Catalog,
             designation = spec.Designation, base_designation = dimensions.BasicDesignation,
-            base_catalog_reference = dimensions.ProductReference,
-            boundary_standard = "ISO 15:2017", bore_mm = dimensions.Bore, outside_diameter_mm = dimensions.Outside,
-            width_mm = dimensions.Width, catalog_min_chamfer_mm = dimensions.Chamfer, contact_angle_deg = dimensions.ContactAngle,
+            base_catalog_reference = instrument ? null : dimensions.ProductReference,
+            boundary_standard = instrument ? null : "ISO 15:2017",
+            catalog_table = instrument ? "ISO Instrument Roller / ISO_DATA_BEARINGS_RAD_CYL_ROLLER" : null,
+            bore_mm = dimensions.Bore, outside_diameter_mm = dimensions.Outside,
+            width_mm = dimensions.Width, catalog_min_chamfer_mm = instrument ? (double?)null : dimensions.Chamfer,
+            modeled_chamfer_mm = instrument ? dimensions.Chamfer : (double?)null, contact_angle_deg = dimensions.ContactAngle,
             rolling_element_type = dimensions.Nu is null ? "ball" : "cylindrical_roller",
             rolling_element_count = dimensions.ElementCount, rolling_element_diameter_mm = dimensions.ElementDiameter,
             roller_length_mm = dimensions.Nu?.RollerLength, profile = "reference-geometry",
@@ -101,7 +105,8 @@ internal static class OpenBearing
         return new(inner, outer, new("Ball", geometry.Sphere(radius)), pitch, 1.17 * radius, 0.13 * radius);
     }
 
-    private static Section Cylindrical(Geometry geometry, BearingSpecs.SizeRow row, BearingSpecs.NuSection profile)
+    private static Section Cylindrical(Geometry geometry, BearingSpecs.SizeRow row, BearingSpecs.NuSection profile,
+        double lipFraction)
     {
         var bore = row.Bore / 2.0;
         var outside = row.Outside / 2.0;
@@ -112,7 +117,7 @@ internal static class OpenBearing
         var pitch = innerRace + radius + rollerClearance;
         var outerRace = pitch + radius + rollerClearance;
         var flange = profile.OuterFlangeBore / 2;
-        var lipWidth = 0.12 * row.Width;
+        var lipWidth = lipFraction * row.Width;
         var inner = geometry.RevolveProfile(
         [
             bore + chamfer, 0, innerRace, 0, innerRace, row.Width, bore + chamfer, row.Width,

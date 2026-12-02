@@ -83,10 +83,17 @@ try
         var specification = BearingSpecs.Resolve(bearingType, bearingSize, closure);
         var report = specification.Type switch
         {
-            BearingSpecs.DeepGrooveBall => DeepGrooveBearing.WriteVerifiedStep(specification, bearingStep),
-            BearingSpecs.AngularContactBall or BearingSpecs.CylindricalRoller
+            BearingSpecs.DeepGrooveBall or BearingSpecs.FlangedMiniatureBall or BearingSpecs.InstrumentPrecisionBall
+                or BearingSpecs.MagnetoE or BearingSpecs.MagnetoEn
+                => DeepGrooveBearing.WriteVerifiedStep(specification, bearingStep),
+            BearingSpecs.AngularContactBall or BearingSpecs.CylindricalRoller or BearingSpecs.InstrumentPrecisionRoller
                 => OpenBearing.WriteVerifiedStep(specification, bearingStep),
-            _ => throw new InvalidOperationException($"Unsupported bearing type {specification.Type}"),
+            BearingSpecs.SelfAligningBall or BearingSpecs.SphericalRoller or BearingSpecs.DoubleRowAngularContactBall
+                or BearingSpecs.DoubleRowDeepGrooveBall or BearingSpecs.CylindricalRollerNn or BearingSpecs.CylindricalRollerNnu
+                => DoubleRowBearing.WriteVerifiedStep(specification, bearingStep),
+            BearingSpecs.ThrustCylindricalRoller or BearingSpecs.ThrustNeedleRoller or BearingSpecs.ThrustSphericalRoller
+                => ThrustRollerBearing.WriteVerifiedStep(specification, bearingStep),
+            _ => CatalogBearing.WriteVerifiedStep(specification, bearingStep),
         };
         File.WriteAllText(bearingReport, JsonSerializer.Serialize(report));
         return 0;

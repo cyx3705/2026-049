@@ -401,6 +401,24 @@ COMPAGO_API TopoDS_Shape* compago_revolve_meridian(const double* segments, int c
     });
 }
 
+COMPAGO_API TopoDS_Shape* compago_barrel(double middleRadius, double endRadius, double length) noexcept
+{
+    return checked<TopoDS_Shape*>(nullptr, [&] {
+        require(middleRadius > endRadius && endRadius > 0 && length > 0, "Invalid barrel dimensions");
+        const double half = length / 2;
+        const gp_Pnt bottom(0, 0, -half), top(0, 0, half);
+        const gp_Pnt lower(endRadius, 0, -half), upper(endRadius, 0, half);
+        const gp_Pnt crown(middleRadius, 0, 0);
+        BRepBuilderAPI_MakeWire wire;
+        wire.Add(BRepBuilderAPI_MakeEdge(bottom, lower).Edge());
+        wire.Add(BRepBuilderAPI_MakeEdge(GC_MakeArcOfCircle(lower, crown, upper).Value()).Edge());
+        wire.Add(BRepBuilderAPI_MakeEdge(upper, top).Edge());
+        wire.Add(BRepBuilderAPI_MakeEdge(top, bottom).Edge());
+        const auto face = BRepBuilderAPI_MakeFace(wire.Wire()).Face();
+        return ownedShape(BRepPrimAPI_MakeRevol(face, gp::OZ()).Shape());
+    });
+}
+
 COMPAGO_API TopoDS_Shape* compago_revolve_profile(const double* section, int length) noexcept
 {
     return checked<TopoDS_Shape*>(nullptr, [&] {

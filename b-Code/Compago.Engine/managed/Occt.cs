@@ -47,6 +47,9 @@ internal static partial class Native
     [LibraryImport(Library, EntryPoint = "compago_sphere")]
     internal static partial nint Sphere(double radius, double z);
 
+    [LibraryImport(Library, EntryPoint = "compago_barrel")]
+    internal static partial nint Barrel(double middleRadius, double endRadius, double length);
+
     [LibraryImport(Library, EntryPoint = "compago_revolve_profile")]
     internal static unsafe partial nint RevolveProfile(double* section, int length);
 
