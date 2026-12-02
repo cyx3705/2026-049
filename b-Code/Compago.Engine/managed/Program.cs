@@ -65,10 +65,33 @@ try
         return 0;
     }
 
+    if (args is ["--build-bearing-family-report", var bearingType, var bearingSize, var closure, var bearingStep, var bearingReport])
+    {
+        var specification = BearingSpecs.Resolve(bearingType, bearingSize, closure);
+        var report = specification.Type switch
+        {
+            BearingSpecs.DeepGrooveBall => DeepGrooveBearing.WriteVerifiedStep(specification, bearingStep),
+            BearingSpecs.AngularContactBall or BearingSpecs.CylindricalRoller
+                => OpenBearing.WriteVerifiedStep(specification, bearingStep),
+            _ => throw new InvalidOperationException($"Unsupported bearing type {specification.Type}"),
+        };
+        File.WriteAllText(bearingReport, JsonSerializer.Serialize(report));
+        return 0;
+    }
+
+    if (args is ["--build-key-pin-report", var kind, var type, var partSize, var length, var step, var json])
+    {
+        var spec = KeyPinSpecs.Resolve(kind, type, partSize, length == "-" ? null : length);
+        File.WriteAllText(json, JsonSerializer.Serialize(KeyPinModel.WriteVerifiedStep(spec, step)));
+        return 0;
+    }
+
+    Console.Error.WriteLine("       Compago --build-key-pin-report <key|pin> <type> <size> <length|-> <path.step> <report.json>");
     Console.Error.WriteLine("Usage: Compago --verify <directory>");
     Console.Error.WriteLine("       Compago --build <shaft-diameter-mm> <bearing-spacing-mm> <path.step>");
     Console.Error.WriteLine("       Compago --build-screw-report <size> <length-mm> <head> <path.step> <report.json>");
     Console.Error.WriteLine("       Compago --build-washer-report <size> <type> <path.step> <report.json>");
+    Console.Error.WriteLine("       Compago --build-bearing-family-report <type> <size> <closure> <path.step> <report.json>");
     return 2;
 }
 catch (Exception error)

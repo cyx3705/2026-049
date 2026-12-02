@@ -7,4 +7,7 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="KeyPinCatalog.json" LogicalName="Compago.KeyPinCatalog.json" />
+  </ItemGroup>
 </Project>

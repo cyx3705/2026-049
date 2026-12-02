@@ -12,6 +12,16 @@ compago.support.twin_bearing shaft_diameter_mm=25 spacing_mm=84
 
 两个参数的单位都是 mm，`spacing_mm` 是两列轴承的中心距。成功回执包含 STEP 路径、实测尺寸和层级统计。构建与安装候选包见[现行约定](b-Office/现行约定.md)。
 
+## 从 Vulcan 生成轴承
+
+```text
+compago.bearing.generate type=deep_groove_ball size=25x52x15 closure=shield
+compago.bearing.generate type=angular_contact_ball size=25x52x15 closure=open
+compago.bearing.generate type=cylindrical_roller size=25x52x15 closure=open
+```
+
+`type`、`size`、`closure` 都是离散选项。深沟球有开式、双面防尘盖、双面密封，单列角接触球、NU 型圆柱滚子收录开式。输出为 STEP AP242 装配。[规格表和几何范围](b-Office/现行约定.md#轴承离散规格)
+
 Aurora 的 Compago 只读目录页按分类列出指令、参数和输出。
 
 ```text
@@ -42,6 +52,17 @@ compago.fastener.washer size=M8 type=spring
 
 `size` 选择配套螺栓的公称规格，`type` 选择平垫、大平垫或开口弹垫。各型的尺寸依据和弹垫自由状态约定见[现行约定](b-Office/现行约定.md)。
 
+## 从 Vulcan 生成键与销
+
+```text
+compago.fastener.key type=parallel_a size=8x7 length=40
+compago.fastener.key type=spline size=6x23x26x6 length=30
+compago.fastener.key type=woodruff size=4x7.5x19
+compago.fastener.pin type=cylindrical size=6 length=30
+```
+
+两条指令覆盖 SOLIDWORKS 2025 GB 库「键和销」的十个目录。矩形外花键按齿数×小径×大径×齿宽选截面，再选齿长。半月形键和切向键由规格确定全部尺寸。型式、标准版本、长度基准及几何简化见[键销规格约定](b-Office/现行约定.md#键与销离散规格)，样件按型式列在[STEP 回读索引](b-Samples/KeyPinFamilies/README.md)。
+
 ## 项目入口
 
 | 入口 | 内容 |
@@ -54,6 +75,7 @@ compago.fastener.washer size=M8 type=spring
 | [螺母 STEP 样件](b-Samples/NutFamilies/README.md) | 加高、法兰和尼龙锁紧三类的 M10 粗牙与细牙 |
 | [螺钉与螺栓 STEP 样件](b-Samples/ScrewFamilies/README.md) | 六类头型和 M1.6 小规格样件 |
 | [垫圈 STEP 样件](b-Samples/WasherFamilies/README.md) | M6 和 M10 的平垫、大平垫和开口弹垫 |
+| [轴承 STEP 样件](b-Samples/BearingFamilies/README.md) | 6205、7205 和 NU 205 同尺寸截面对照，以及其他深沟球样件 |
 
 ## 验证模块基线
 

@@ -6,6 +6,20 @@ namespace Compago;
 internal static partial class Native
 {
     private const string Library = "compago_occt";
+    [LibraryImport(Library, EntryPoint = "compago_bounds_xy")]
+    internal static partial int BoundsXY(Shape shape, out double x, out double y);
+    [LibraryImport(Library, EntryPoint = "compago_finish_rims")]
+    internal static partial nint FinishRims(Shape shape, double distance, int round);
+
+    [LibraryImport(Library, EntryPoint = "compago_sweep_half_disk")]
+    internal static unsafe partial nint SweepHalfDisk(double* xz, int count, double radius);
+
+    [LibraryImport(Library, EntryPoint = "compago_polygon_prism")]
+    internal static unsafe partial nint PolygonPrism(double* xyz, int count, double dx, double dy, double dz);
+
+    [LibraryImport(Library, EntryPoint = "compago_reorient")]
+    internal static partial nint Reorient(Shape shape, double ax, double ay, double az, double angle,
+        double x, double y, double z);
 
     internal static int Check(int result) => result >= 0 ? result : throw Error();
     internal static nint Check(nint result) => result != 0 ? result : throw Error();
@@ -26,6 +40,9 @@ internal static partial class Native
 
     [LibraryImport(Library, EntryPoint = "compago_sphere")]
     internal static partial nint Sphere(double radius, double z);
+
+    [LibraryImport(Library, EntryPoint = "compago_revolve_profile")]
+    internal static unsafe partial nint RevolveProfile(double* section, int length);
 
     [LibraryImport(Library, EntryPoint = "compago_helical_ring")]
     internal static partial nint HelicalRing(double innerRadius, double outerRadius, double thickness,
@@ -79,8 +96,8 @@ internal static partial class Native
     [LibraryImport(Library, EntryPoint = "compago_doc_definition", StringMarshalling = StringMarshalling.Utf8)]
     internal static partial int DefinePart(StepDocument doc, string name, Shape shape);
 
-    [LibraryImport(Library, EntryPoint = "compago_doc_insert")]
-    internal static partial int Insert(StepDocument doc, int parent, int child, double x, double y, double z);
+    [LibraryImport(Library, EntryPoint = "compago_doc_insert_z")]
+    internal static partial int Insert(StepDocument doc, int parent, int child, double x, double y, double z, double rotationZ = 0);
 
     [LibraryImport(Library, EntryPoint = "compago_step_write", StringMarshalling = StringMarshalling.Utf8)]
     internal static partial int Write(StepDocument doc, string path);
@@ -94,9 +111,9 @@ internal static partial class Native
     [LibraryImport(Library, EntryPoint = "compago_tree_count")]
     internal static partial int NodeCount(StepTree tree);
 
-    [LibraryImport(Library, EntryPoint = "compago_tree_node")]
+    [LibraryImport(Library, EntryPoint = "compago_tree_node_pose")]
     internal static partial int ReadNode(StepTree tree, int index, out nint name, out int parent,
-        out int definitionId, out int assembly, out double x, out double y, out double z);
+        out int definitionId, out int assembly, out double x, out double y, out double z, out double rotationZ);
 
     [LibraryImport(Library, EntryPoint = "compago_tree_shape")]
     internal static partial nint ReadShape(StepTree tree, int index);
@@ -147,10 +164,10 @@ internal sealed class StepTree : SafeHandleZeroOrMinusOneIsInvalid
         for (int i = 0; i < count; ++i)
         {
             Native.Check(Native.ReadNode(this, i, out var name, out int parent, out int id,
-                out int assembly, out double x, out double y, out double z));
+                out int assembly, out double x, out double y, out double z, out double rotationZ));
             var label = Marshal.PtrToStringUTF8(name) ?? throw new InvalidOperationException("Missing STEP name");
             var path = parent < 0 ? label : $"{list[parent].Path}/{label}";
-            list.Add(new(i, path, id, assembly != 0, new(x, y, z)));
+            list.Add(new(i, path, id, assembly != 0, new(x, y, z, rotationZ)));
         }
         return list;
     }

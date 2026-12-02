@@ -1,0 +1,1484 @@
+{
+  "format": "STEP AP242",
+  "unit": "mm",
+  "verification": {
+    "Samples": 45,
+    "Bounds": 1456,
+    "Splines": 337
+  },
+  "samples": [
+    {
+      "file": "key-feather_a-8x7-40.step",
+      "sha256": "caacc1c9d730b83802f01750a356d2d858fa2567fef07056eb396348ca654e33",
+      "type": "feather_a",
+      "size": "8x7",
+      "length": "40",
+      "standard": "GB1097-79",
+      "toolbox_template": "Feather keys GB",
+      "dimensions": {
+        "chamfer_distance": 0.4,
+        "bore_diameter": 6,
+        "width": 8,
+        "thickness": 7,
+        "hole_depth1": 2.4,
+        "inner_hole_diameter": 3,
+        "outer_hole_diameter": 3.4,
+        "chamfer_distance1": 0.3,
+        "length_outer_hole_distance": 20,
+        "length_inner_hole_distance": 20,
+        "length_outer_hole_to_end_length": 10
+      },
+      "solid_count": 1,
+      "readback": [
+        {
+          "product": "key-feather_a-8x7-40",
+          "x_mm": 40,
+          "y_mm": 8,
+          "z_min_mm": -3.885780586188048e-16,
+          "z_max_mm": 7,
+          "volume_mm3": 1861.0056274892586,
+          "checks": [
+            "首端轮廓",
+            "尾端轮廓",
+            "顶出孔"
+          ],
+          "measurements": {}
+        }
+      ]
+    },
+    {
+      "file": "key-feather_b-8x7-40.step",
+      "sha256": "0b506df754d7536006e38061b1308fe16848010908fffd45fecb352b7ea3f1ef",
+      "type": "feather_b",
+      "size": "8x7",
+      "length": "40",
+      "standard": "GB1097-79",
+      "toolbox_template": "Feather keys GB",
+      "dimensions": {
+        "chamfer_distance": 0.4,
+        "bore_diameter": 6,
+        "width": 8,
+        "thickness": 7,
+        "hole_depth1": 2.4,
+        "inner_hole_diameter": 3,
+        "outer_hole_diameter": 3.4,
+        "chamfer_distance1": 0.3,
+        "length_outer_hole_distance": 20,
+        "length_inner_hole_distance": 20,
+        "length_outer_hole_to_end_length": 10
+      },
+      "solid_count": 1,
+      "readback": [
+        {
+          "product": "key-feather_b-8x7-40",
+          "x_mm": 40,
+          "y_mm": 8,
+          "z_min_mm": -8.881784197001252e-16,
+          "z_max_mm": 7.000000000000002,
+          "volume_mm3": 1956.0851142638946,
+          "checks": [
+            "首端轮廓",
+            "尾端轮廓",
+            "顶出孔"
+          ],
+          "measurements": {}
+        }
+      ]
+    },
+    {
+      "file": "key-gib_head-8x7-40.step",
+      "sha256": "47efba71f4fe701cc3b9f79381859fa9a8730806be77b9b08e73bd4a9687c8bd",
+      "type": "gib_head",
+      "size": "8x7",
+      "length": "40",
+      "standard": "GB1565-79",
+      "toolbox_template": "Gib-head taper keys GB",
+      "dimensions": {
+        "width": 8,
+        "thickness": 7,
+        "head_height": 11,
+        "chamfer_distance": 0.25
+      },
+      "solid_count": 1,
+      "readback": [
+        {
+          "product": "key-gib_head-8x7-40",
+          "x_mm": 48.00000000000001,
+          "y_mm": 8.00000000000011,
+          "z_min_mm": -2.220446049250313e-16,
+          "z_max_mm": 11,
+          "volume_mm3": 2872.262737721796,
+          "checks": [
+            "首端轮廓",
+            "尾端轮廓",
+            "1:100 斜面"
+          ],
+          "measurements": {}
+        }
+      ]
+    },
+    {
+      "file": "key-parallel_a-8x7-40.step",
+      "sha256": "a4452a94f3730de29ec5bfc1f5dcc0626b1d601564e92de00edb3c426516565b",
+      "type": "parallel_a",
+      "size": "8x7",
+      "length": "40",
+      "standard": "GB1096-79",
+      "toolbox_template": "Plain parallel keys",
+      "dimensions": {
+        "chamfer_distance": 0.4,
+        "width": 8,
+        "thickness": 7
+      },
+      "solid_count": 1,
+      "readback": [
+        {
+          "product": "key-parallel_a-8x7-40",
+          "x_mm": 40,
+          "y_mm": 8,
+          "z_min_mm": -3.885780586188048e-16,
+          "z_max_mm": 7,
+          "volume_mm3": 2129.7311798920296,
+          "checks": [
+            "首端轮廓",
+            "尾端轮廓"
+          ],
+          "measurements": {}
+        }
+      ]
+    },
+    {
+      "file": "key-parallel_b-8x7-40.step",
+      "sha256": "3baa0965e02982cddda8a49b51db52a43d460772898d0684c8d703bdc1caafb7",
+      "type": "parallel_b",
+      "size": "8x7",
+      "length": "40",
+      "standard": "GB1096-79",
+      "toolbox_template": "Plain parallel keys",
+      "dimensions": {
+        "chamfer_distance": 0.4,
+        "width": 8,
+        "thickness": 7
+      },
+      "solid_count": 1,
+      "readback": [
+        {
+          "product": "key-parallel_b-8x7-40",
+          "x_mm": 40,
+          "y_mm": 8,
+          "z_min_mm": -8.881784197001252e-16,
+          "z_max_mm": 7.000000000000002,
+          "volume_mm3": 2224.8106666666663,
+          "checks": [
+            "首端轮廓",
+            "尾端轮廓"
+          ],
+          "measurements": {}
+        }
+      ]
+    },
+    {
+      "file": "key-parallel_c-8x7-40.step",
+      "sha256": "0047df090dad13322c4db142e5edb3c84c3b81320588db8861307d58f2e28c0b",
+      "type": "parallel_c",
+      "size": "8x7",
+      "length": "40",
+      "standard": "GB1096-79",
+      "toolbox_template": "Plain parallel keys",
+      "dimensions": {
+        "chamfer_distance": 0.4,
+        "width": 8,
+        "thickness": 7
+      },
+      "solid_count": 1,
+      "readback": [
+        {
+          "product": "key-parallel_c-8x7-40",
+          "x_mm": 40,
+          "y_mm": 8,
+          "z_min_mm": 0,
+          "z_max_mm": 7,
+          "volume_mm3": 2177.270923279315,
+          "checks": [
+            "首端轮廓",
+            "尾端轮廓"
+          ],
+          "measurements": {}
+        }
+      ]
+    },
+    {
+      "file": "key-spline-6x23x26x6-30.step",
+      "sha256": "accf55f26ea3cb2b8c11c152a4a9bfc7e797897cda9ee8fbfaf4dfc023750958",
+      "type": "spline",
+      "size": "6x23x26x6",
+      "length": "30",
+      "standard": "GB1144-87",
+      "toolbox_template": "Straight-sided spline GB",
+      "dimensions": {
+        "tooth_qty": 6,
+        "inside_diameter": 23,
+        "outside_diameter": 26,
+        "spline_width": 6
+      },
+      "solid_count": 1,
+      "readback": [
+        {
+          "product": "key-spline-6x23x26x6-30",
+          "x_mm": 26,
+          "y_mm": 24.908902300206044,
+          "z_min_mm": 0,
+          "z_max_mm": 30,
+          "volume_mm3": 14100.982287943158,
+          "checks": [
+            "矩形外花键完整齿圈"
+          ],
+          "measurements": {
+            "teeth": 6,
+            "minor_diameter_mm": 22.999999864026904,
+            "major_diameter_mm": 25.999999782070518,
+            "tooth_width_mm": 5.999999956926331
+          }
+        }
+      ]
+    },
+    {
+      "file": "key-tangential-80.step",
+      "sha256": "e5d14d200fb336b90e7c5dbb4104a4167ab2ffb49364f9c5e29bd9f61f0e4ba0",
+      "type": "tangential",
+      "size": "80",
+      "length": null,
+      "standard": "GB 1974-80",
+      "toolbox_template": "chip key GB",
+      "dimensions": {
+        "width": 24,
+        "length": 100,
+        "thickness": 8,
+        "chamfer_distance": 0.6
+      },
+      "solid_count": 2,
+      "readback": [
+        {
+          "product": "key-tangential-80/Wedge1",
+          "x_mm": 100,
+          "y_mm": 12.5,
+          "z_min_mm": 0,
+          "z_max_mm": 8,
+          "volume_mm3": 9600.00000000008,
+          "checks": [
+            "接合面左端",
+            "接合面右端"
+          ],
+          "measurements": {}
+        },
+        {
+          "product": "key-tangential-80/Wedge2",
+          "x_mm": 100,
+          "y_mm": 12.5,
+          "z_min_mm": 0,
+          "z_max_mm": 8,
+          "volume_mm3": 9600,
+          "checks": [
+            "接合面左端",
+            "接合面右端"
+          ],
+          "measurements": {}
+        }
+      ]
+    },
+    {
+      "file": "key-tangential_reinforced-320.step",
+      "sha256": "79eb8201ed43303c21f609e822c8e9e0250217a2402f7ddac3581aa609c42baa",
+      "type": "tangential_reinforced",
+      "size": "320",
+      "length": null,
+      "standard": "GB 1974-80",
+      "toolbox_template": "press chip key GB",
+      "dimensions": {
+        "width": 96,
+        "length": 100,
+        "thickness": 32,
+        "chamfer_distance": 3
+      },
+      "solid_count": 2,
+      "readback": [
+        {
+          "product": "key-tangential_reinforced-320/Wedge1",
+          "x_mm": 100,
+          "y_mm": 48.5,
+          "z_min_mm": 0,
+          "z_max_mm": 32,
+          "volume_mm3": 153600.00000000032,
+          "checks": [
+            "接合面左端",
+            "接合面右端"
+          ],
+          "measurements": {}
+        },
+        {
+          "product": "key-tangential_reinforced-320/Wedge2",
+          "x_mm": 100,
+          "y_mm": 48.5,
+          "z_min_mm": 0,
+          "z_max_mm": 32,
+          "volume_mm3": 153599.99999999997,
+          "checks": [
+            "接合面左端",
+            "接合面右端"
+          ],
+          "measurements": {}
+        }
+      ]
+    },
+    {
+      "file": "key-thin_a-18x7-100.step",
+      "sha256": "aa30282956c528132d37aeb0dcdce912d5c9aca47b1ddf0838f3163a899c4198",
+      "type": "thin_a",
+      "size": "18x7",
+      "length": "100",
+      "standard": "GB1567-79",
+      "toolbox_template": "Thin flat keys GB",
+      "dimensions": {
+        "width": 18,
+        "thickness": 7,
+        "chamfer_distance": 0.6
+      },
+      "solid_count": 1,
+      "readback": [
+        {
+          "product": "key-thin_a-18x7-100",
+          "x_mm": 100,
+          "y_mm": 18,
+          "z_min_mm": -1.3322676295501878e-15,
+          "z_max_mm": 7,
+          "volume_mm3": 12034.337903532029,
+          "checks": [
+            "首端轮廓",
+            "尾端轮廓"
+          ],
+          "measurements": {}
+        }
+      ]
+    },
+    {
+      "file": "key-thin_b-18x7-100.step",
+      "sha256": "98435702c68d156234c72c6a02e45f2827e2094f3fd2cee978b02fbc53deff88",
+      "type": "thin_b",
+      "size": "18x7",
+      "length": "100",
+      "standard": "GB1567-79",
+      "toolbox_template": "Thin flat keys GB",
+      "dimensions": {
+        "width": 18,
+        "thickness": 7,
+        "chamfer_distance": 0.6
+      },
+      "solid_count": 1,
+      "readback": [
+        {
+          "product": "key-thin_b-18x7-100",
+          "x_mm": 100.00000000000065,
+          "y_mm": 18.000000000004334,
+          "z_min_mm": -1.1102230246251565e-16,
+          "z_max_mm": 7.000000000002661,
+          "volume_mm3": 12515.616000000018,
+          "checks": [
+            "首端轮廓",
+            "尾端轮廓"
+          ],
+          "measurements": {}
+        }
+      ]
+    },
+    {
+      "file": "key-thin_c-18x7-100.step",
+      "sha256": "c77b01d52a752e18178379cad41c71b04947692bf749f59a2382cd926341e6bd",
+      "type": "thin_c",
+      "size": "18x7",
+      "length": "100",
+      "standard": "GB1567-79",
+      "toolbox_template": "Thin flat keys GB",
+      "dimensions": {
+        "width": 18,
+        "thickness": 7,
+        "chamfer_distance": 0.6
+      },
+      "solid_count": 1,
+      "readback": [
+        {
+          "product": "key-thin_c-18x7-100",
+          "x_mm": 100.00000000000065,
+          "y_mm": 18,
+          "z_min_mm": 0,
+          "z_max_mm": 7.000000000000334,
+          "volume_mm3": 12274.976951766053,
+          "checks": [
+            "首端轮廓",
+            "尾端轮廓"
+          ],
+          "measurements": {}
+        }
+      ]
+    },
+    {
+      "file": "key-thin_fillet_b-18x7-100.step",
+      "sha256": "7159927d1c770c20ac3cbd9c229176480d0b40b8b982c8953f2b9f5e6c9fa465",
+      "type": "thin_fillet_b",
+      "size": "18x7",
+      "length": "100",
+      "standard": "GB1566-2003",
+      "toolbox_template": "Thin key_GB",
+      "dimensions": {
+        "radius": 0.25,
+        "width": 18,
+        "height": 7
+      },
+      "solid_count": 1,
+      "readback": [
+        {
+          "product": "key-thin_fillet_b-18x7-100",
+          "x_mm": 100,
+          "y_mm": 18,
+          "z_min_mm": -5.551115123126e-17,
+          "z_max_mm": 7,
+          "volume_mm3": 12593.681230482567,
+          "checks": [
+            "首端轮廓",
+            "尾端轮廓"
+          ],
+          "measurements": {}
+        }
+      ]
+    },
+    {
+      "file": "key-thin_fillet_c-18x7-100.step",
+      "sha256": "ed95efc0a5f6e21e941152bac5d28e024735a6528f0b56f3c8008292a2d94375",
+      "type": "thin_fillet_c",
+      "size": "18x7",
+      "length": "100",
+      "standard": "GB1566-2003",
+      "toolbox_template": "Thin key_GB",
+      "dimensions": {
+        "radius": 0.25,
+        "width": 18,
+        "height": 7
+      },
+      "solid_count": 1,
+      "readback": [
+        {
+          "product": "key-thin_fillet_c-18x7-100",
+          "x_mm": 100,
+          "y_mm": 18,
+          "z_min_mm": -5.551115123126e-17,
+          "z_max_mm": 7,
+          "volume_mm3": 12350.528704202557,
+          "checks": [
+            "首端轮廓",
+            "尾端轮廓"
+          ],
+          "measurements": {}
+        }
+      ]
+    },
+    {
+      "file": "key-wedge_a-8x7-40.step",
+      "sha256": "1e0659f4662b01fa592a98b16d8bc7ed9dc26c95ea08681a7ba304c1e878bec5",
+      "type": "wedge_a",
+      "size": "8x7",
+      "length": "40",
+      "standard": "GB1564-79",
+      "toolbox_template": "Taper keys for general use GB",
+      "dimensions": {
+        "chamfer_distance": 0.4,
+        "width": 8,
+        "thickness": 7
+      },
+      "solid_count": 1,
+      "readback": [
+        {
+          "product": "key-wedge_a-8x7-40",
+          "x_mm": 40.00000000000027,
+          "y_mm": 8,
+          "z_min_mm": -3.885780586188048e-16,
+          "z_max_mm": 6.996039603960023,
+          "volume_mm3": 2073.0875748041544,
+          "checks": [
+            "首端轮廓",
+            "尾端轮廓",
+            "1:100 斜面"
+          ],
+          "measurements": {}
+        }
+      ]
+    },
+    {
+      "file": "key-wedge_b-8x7-40.step",
+      "sha256": "d6e2c187b73a3e6b94a2a67d5ad12a34d9135fdba6ec60a1657ad592ddde42a9",
+      "type": "wedge_b",
+      "size": "8x7",
+      "length": "40",
+      "standard": "GB1564-79",
+      "toolbox_template": "Taper keys for general use GB",
+      "dimensions": {
+        "chamfer_distance": 0.4,
+        "width": 8,
+        "thickness": 7
+      },
+      "solid_count": 1,
+      "readback": [
+        {
+          "product": "key-wedge_b-8x7-40",
+          "x_mm": 40.00000000000001,
+          "y_mm": 8.000000000000398,
+          "z_min_mm": -8.881784197001252e-16,
+          "z_max_mm": 6.996039603960007,
+          "volume_mm3": 2165.6803717282,
+          "checks": [
+            "首端轮廓",
+            "尾端轮廓",
+            "1:100 斜面"
+          ],
+          "measurements": {}
+        }
+      ]
+    },
+    {
+      "file": "key-wedge_c-8x7-40.step",
+      "sha256": "d3d1a72ee5152c21b153b1a16f412ef2cbf2a7c2b6d98b73dfcc9a63d5a3b45e",
+      "type": "wedge_c",
+      "size": "8x7",
+      "length": "40",
+      "standard": "GB1564-79",
+      "toolbox_template": "Taper keys for general use GB",
+      "dimensions": {
+        "chamfer_distance": 0.4,
+        "width": 8,
+        "thickness": 7
+      },
+      "solid_count": 1,
+      "readback": [
+        {
+          "product": "key-wedge_c-8x7-40",
+          "x_mm": 40.00000000000002,
+          "y_mm": 8,
+          "z_min_mm": 0,
+          "z_max_mm": 6.996039603960023,
+          "volume_mm3": 2118.2074526663027,
+          "checks": [
+            "首端轮廓",
+            "尾端轮廓",
+            "1:100 斜面"
+          ],
+          "measurements": {}
+        }
+      ]
+    },
+    {
+      "file": "key-woodruff-4x7.5x19.step",
+      "sha256": "a7221850e397bbd79e08f33762bbed205db5dccd3b590d2d19898bc1d796c785",
+      "type": "woodruff",
+      "size": "4x7.5x19",
+      "length": null,
+      "standard": "GB1099-79",
+      "toolbox_template": "Woodruff keys GB",
+      "dimensions": {
+        "chamfer_distance": 0.4,
+        "width": 4,
+        "thickness": 7.5,
+        "diameter": 19
+      },
+      "solid_count": 1,
+      "readback": [
+        {
+          "product": "key-woodruff-4x7.5x19",
+          "x_mm": 18.574175621007583,
+          "y_mm": 4.000000000000532,
+          "z_min_mm": 0,
+          "z_max_mm": 7.500000000003713,
+          "volume_mm3": 409.25012784725357,
+          "checks": [
+            "圆弧截面"
+          ],
+          "measurements": {}
+        }
+      ]
+    },
+    {
+      "file": "pin-clevis_a-6-30.step",
+      "sha256": "e9bf259569fba919e81bab9506bda452e35b3553e7adc1c7727cf2b4fb00ac54",
+      "type": "clevis_a",
+      "size": "6",
+      "length": "30",
+      "standard": "GB/T 882-1986",
+      "toolbox_template": "Clevis pins with head GB",
+      "dimensions": {
+        "diameter": 6,
+        "head_diameter": 10,
+        "head_height": 2,
+        "hole_diameter": 2.14,
+        "radius": 0.5,
+        "chamfer_length": 1,
+        "length_hole_spacing": 27,
+        "length_diameter": 3
+      },
+      "solid_count": 1,
+      "readback": [
+        {
+          "product": "pin-clevis_a-6-30",
+          "x_mm": 10,
+          "y_mm": 10,
+          "z_min_mm": -2,
+          "z_max_mm": 30,
+          "volume_mm3": 1000.8590595561597,
+          "checks": [
+            "横孔型式"
+          ],
+          "measurements": {}
+        }
+      ]
+    },
+    {
+      "file": "pin-clevis_b-6-30.step",
+      "sha256": "122301be7eab7bb81ae71eaaef4da36b06a015f56eba09c04700cc11272da5f4",
+      "type": "clevis_b",
+      "size": "6",
+      "length": "30",
+      "standard": "GB/T 882-1986",
+      "toolbox_template": "Clevis pins with head GB",
+      "dimensions": {
+        "diameter": 6,
+        "head_diameter": 10,
+        "head_height": 2,
+        "hole_diameter": 2.14,
+        "radius": 0.5,
+        "chamfer_length": 1,
+        "length_hole_spacing": 27,
+        "length_diameter": 3
+      },
+      "solid_count": 1,
+      "readback": [
+        {
+          "product": "pin-clevis_b-6-30",
+          "x_mm": 10,
+          "y_mm": 10,
+          "z_min_mm": -2,
+          "z_max_mm": 30,
+          "volume_mm3": 979.6268133177972,
+          "checks": [
+            "横孔型式"
+          ],
+          "measurements": {}
+        }
+      ]
+    },
+    {
+      "file": "pin-cross_drilled-6-30.step",
+      "sha256": "5715b24c47f6d2dd774102441c21e75d3e2f880297a7084155d39224b70e9309",
+      "type": "cross_drilled",
+      "size": "6",
+      "length": "30",
+      "standard": "GB/T 880-1986",
+      "toolbox_template": "Pins with split pin hole GB",
+      "dimensions": {
+        "diameter": 6,
+        "hole_edge_offset": 2.5,
+        "hole_diameter": 1.74,
+        "head_diameter": 2,
+        "length_hole_spacing": 25
+      },
+      "solid_count": 1,
+      "readback": [
+        {
+          "product": "pin-cross_drilled-6-30",
+          "x_mm": 6.0000002,
+          "y_mm": 6.000000214583686,
+          "z_min_mm": -1e-07,
+          "z_max_mm": 30.0000001,
+          "volume_mm3": 786.6003516999912,
+          "checks": [
+            "第一横孔",
+            "第二横孔"
+          ],
+          "measurements": {}
+        }
+      ]
+    },
+    {
+      "file": "pin-cylindrical-6-30.step",
+      "sha256": "27a3a4d2e6df51391da9c07f4b8be1c12525b2bdde4c4dea8d4206da3da2abb9",
+      "type": "cylindrical",
+      "size": "6",
+      "length": "30",
+      "standard": "GB/T 119.1-2000",
+      "toolbox_template": "Parallel pins Unhardening Steel GB",
+      "dimensions": {
+        "diameter": 6,
+        "head_diameter": 1.2
+      },
+      "solid_count": 1,
+      "readback": [
+        {
+          "product": "pin-cylindrical-6-30",
+          "x_mm": 6.000000000000901,
+          "y_mm": 6,
+          "z_min_mm": 0,
+          "z_max_mm": 30,
+          "volume_mm3": 841.2168156835737,
+          "checks": [
+            "圆柱段直径"
+          ],
+          "measurements": {}
+        }
+      ]
+    },
+    {
+      "file": "pin-cylindrical_hardened-6-30.step",
+      "sha256": "d648f0daf939c8ebed352c31a6a2355c842f66528664d35e0e5d0762734a0d5b",
+      "type": "cylindrical_hardened",
+      "size": "6",
+      "length": "30",
+      "standard": "GB/T 119.2-2000",
+      "toolbox_template": "Parallel pins Hardening Steel GB",
+      "dimensions": {
+        "diameter": 6,
+        "head_diameter": 1.2
+      },
+      "solid_count": 1,
+      "readback": [
+        {
+          "product": "pin-cylindrical_hardened-6-30",
+          "x_mm": 6.000000000000901,
+          "y_mm": 6,
+          "z_min_mm": 0,
+          "z_max_mm": 30,
+          "volume_mm3": 841.2168156835737,
+          "checks": [
+            "圆柱段直径"
+          ],
+          "measurements": {}
+        }
+      ]
+    },
+    {
+      "file": "pin-groove_countersunk-6-30.step",
+      "sha256": "d36d2d7d3be0ae44fa62eb9989d0a2b6bbf63b723e869aa20006d48a7c62acec",
+      "type": "groove_countersunk",
+      "size": "6",
+      "length": "30",
+      "standard": "GB/T 13829.3-1992",
+      "toolbox_template": "Grooved pins-With round head or CTSK GB",
+      "dimensions": {
+        "diameter": 6,
+        "chamfer_distance": 1.8,
+        "base_head_thickness": 3.75,
+        "head_diameter": 10.8
+      },
+      "solid_count": 1,
+      "readback": [
+        {
+          "product": "pin-groove_countersunk-6-30",
+          "x_mm": 10.8,
+          "y_mm": 10.8,
+          "z_min_mm": 0,
+          "z_max_mm": 30,
+          "volume_mm3": 905.4862905748513,
+          "checks": [
+            "沟槽 1",
+            "沟槽 2",
+            "沟槽 3"
+          ],
+          "measurements": {}
+        }
+      ]
+    },
+    {
+      "file": "pin-groove_parallel_a-6-30.step",
+      "sha256": "bbfbc9e2df8023d60d1ff9fb870d53e0d6673f32262a2cb6ca5b67b318f65cd8",
+      "type": "groove_parallel_a",
+      "size": "6",
+      "length": "30",
+      "standard": "GB/T 13829.1-1992",
+      "toolbox_template": "Grooved pins--Parallel type a and b GB",
+      "dimensions": {
+        "diameter": 6,
+        "length_1": 4,
+        "length_diameter2": 6.3
+      },
+      "solid_count": 1,
+      "readback": [
+        {
+          "product": "pin-groove_parallel_a-6-30",
+          "x_mm": 6.101369349283,
+          "y_mm": 6.031525204684723,
+          "z_min_mm": 0,
+          "z_max_mm": 30,
+          "volume_mm3": 838.7304211624196,
+          "checks": [
+            "沟槽 1",
+            "沟槽 2",
+            "沟槽 3"
+          ],
+          "measurements": {}
+        }
+      ]
+    },
+    {
+      "file": "pin-groove_parallel_b-6-30.step",
+      "sha256": "a391e5fc920ff4c9da346cdf9c402997c451eadd2f69a9c1f83854c9f4f2d069",
+      "type": "groove_parallel_b",
+      "size": "6",
+      "length": "30",
+      "standard": "GB/T 13829.1-1992",
+      "toolbox_template": "Grooved pins--Parallel type a and b GB",
+      "dimensions": {
+        "diameter": 6,
+        "length_1": 4,
+        "length_diameter2": 6.3
+      },
+      "solid_count": 1,
+      "readback": [
+        {
+          "product": "pin-groove_parallel_b-6-30",
+          "x_mm": 6.101369349283,
+          "y_mm": 6.031525204684723,
+          "z_min_mm": 0,
+          "z_max_mm": 30,
+          "volume_mm3": 834.9402360402453,
+          "checks": [
+            "沟槽 1",
+            "沟槽 2",
+            "沟槽 3"
+          ],
+          "measurements": {}
+        }
+      ]
+    },
+    {
+      "file": "pin-groove_parallel_c-6-30.step",
+      "sha256": "625484ff003eadb87fe711f31069881551399a267d4ff0fdf741a1b6d6eaf4df",
+      "type": "groove_parallel_c",
+      "size": "6",
+      "length": "30",
+      "standard": "GB/T 13829.1-1992",
+      "toolbox_template": "Grooved pins--Parallel type c and d-2 GB",
+      "dimensions": {
+        "diameter": 6,
+        "radius_distance": 0.8,
+        "length_diameter2": 6.25,
+        "length_length2": 10
+      },
+      "solid_count": 1,
+      "readback": [
+        {
+          "product": "pin-groove_parallel_c-6-30",
+          "x_mm": 6.079767990629303,
+          "y_mm": 6,
+          "z_min_mm": 0,
+          "z_max_mm": 30,
+          "volume_mm3": 844.3015457745992,
+          "checks": [
+            "沟槽 1",
+            "沟槽 2",
+            "沟槽 3",
+            "无槽段"
+          ],
+          "measurements": {}
+        }
+      ]
+    },
+    {
+      "file": "pin-groove_parallel_d-6-30.step",
+      "sha256": "f99e9cf4aa7097e52174437eada0c84ed096ee0371dcb433cc9faca669401d86",
+      "type": "groove_parallel_d",
+      "size": "6",
+      "length": "30",
+      "standard": "GB/T 13829.1-1992",
+      "toolbox_template": "Grooved pins--Parallel type c and d-2 GB",
+      "dimensions": {
+        "diameter": 6,
+        "radius_distance": 0.8,
+        "length_diameter2": 6.25,
+        "length_length2": 15
+      },
+      "solid_count": 1,
+      "readback": [
+        {
+          "product": "pin-groove_parallel_d-6-30",
+          "x_mm": 6.079767990629303,
+          "y_mm": 6,
+          "z_min_mm": 0,
+          "z_max_mm": 30,
+          "volume_mm3": 842.3373104272766,
+          "checks": [
+            "沟槽 1",
+            "沟槽 2",
+            "沟槽 3",
+            "无槽段"
+          ],
+          "measurements": {}
+        }
+      ]
+    },
+    {
+      "file": "pin-groove_round-6-30.step",
+      "sha256": "e551cdd1f2d822b1fe9962d288b0bffbde1e958d4afd424829c757d0e8ae7a5e",
+      "type": "groove_round",
+      "size": "6",
+      "length": "30",
+      "standard": "GB/T 13829.3-1992",
+      "toolbox_template": "Grooved pins-With round head or CTSK GB",
+      "dimensions": {
+        "diameter": 6,
+        "chamfer_distance": 1.8,
+        "base_head_thickness": 3.75,
+        "head_diameter": 10.8
+      },
+      "solid_count": 1,
+      "readback": [
+        {
+          "product": "pin-groove_round-6-30",
+          "x_mm": 10.8,
+          "y_mm": 10.8,
+          "z_min_mm": -3.75,
+          "z_max_mm": 30,
+          "volume_mm3": 1035.0920110924785,
+          "checks": [
+            "沟槽 1",
+            "沟槽 2",
+            "沟槽 3"
+          ],
+          "measurements": {}
+        }
+      ]
+    },
+    {
+      "file": "pin-groove_taper_a-6-30.step",
+      "sha256": "83091d7858e2795910e1a58e958928b1fad47f878b4fc939d4fcdac404e040c5",
+      "type": "groove_taper_a",
+      "size": "6",
+      "length": "30",
+      "standard": "GB/T 13829.2-1992",
+      "toolbox_template": "Grooved pins--Taper grooved type a and b GB",
+      "dimensions": {
+        "diameter": 6,
+        "length_length_1": 30,
+        "length_length_2": 15
+      },
+      "solid_count": 1,
+      "readback": [
+        {
+          "product": "pin-groove_taper_a-6-30",
+          "x_mm": 6.0999743467429015,
+          "y_mm": 6,
+          "z_min_mm": -5.684341886080802e-14,
+          "z_max_mm": 30.00000000000003,
+          "volume_mm3": 847.1778908232361,
+          "checks": [
+            "沟槽 1",
+            "沟槽 2",
+            "沟槽 3"
+          ],
+          "measurements": {}
+        }
+      ]
+    },
+    {
+      "file": "pin-groove_taper_b-6-30.step",
+      "sha256": "26e0bb5237848df6e8aa751050d509bf140b32123faad7267e55be84656cb663",
+      "type": "groove_taper_b",
+      "size": "6",
+      "length": "30",
+      "standard": "GB/T 13829.2-1992",
+      "toolbox_template": "Grooved pins--Taper grooved type a and b GB",
+      "dimensions": {
+        "diameter": 6,
+        "length_length_1": 30,
+        "length_length_2": 15
+      },
+      "solid_count": 1,
+      "readback": [
+        {
+          "product": "pin-groove_taper_b-6-30",
+          "x_mm": 6.099974346742767,
+          "y_mm": 6,
+          "z_min_mm": -2.842170943040401e-14,
+          "z_max_mm": 30,
+          "volume_mm3": 847.7039536462396,
+          "checks": [
+            "沟槽 1",
+            "沟槽 2",
+            "沟槽 3",
+            "无槽段"
+          ],
+          "measurements": {}
+        }
+      ]
+    },
+    {
+      "file": "pin-groove_taper_c-6-30.step",
+      "sha256": "bd52336171c31bce0d8fce63d0d183f302dc21207857f517e2f63d459ff7de5a",
+      "type": "groove_taper_c",
+      "size": "6",
+      "length": "30",
+      "standard": "GB/T 13829.2-1992",
+      "toolbox_template": "Grooved pins--Taper grooved type c-2 GB",
+      "dimensions": {
+        "diameter": 6,
+        "radius_distance": 0.8,
+        "length_diameter2": 6.3
+      },
+      "solid_count": 1,
+      "readback": [
+        {
+          "product": "pin-groove_taper_c-6-30",
+          "x_mm": 6.144806663446784,
+          "y_mm": 6.031525204684723,
+          "z_min_mm": -1.1368683772161603e-13,
+          "z_max_mm": 30,
+          "volume_mm3": 850.7816123008164,
+          "checks": [
+            "沟槽 1",
+            "沟槽 2",
+            "沟槽 3",
+            "无槽段"
+          ],
+          "measurements": {}
+        }
+      ]
+    },
+    {
+      "file": "pin-split-4-40.step",
+      "sha256": "aa4a18a4624da327df7c3709788d769679bafdef011262dd243b531671af0163",
+      "type": "split",
+      "size": "4",
+      "length": "40",
+      "standard": "GB/T 91-2000",
+      "toolbox_template": "Split pins",
+      "dimensions": {
+        "diameter": 3.7,
+        "extension_length": 4,
+        "head_length": 8,
+        "head_diameter": 7.4
+      },
+      "solid_count": 1,
+      "readback": [
+        {
+          "product": "pin-split-4-40",
+          "x_mm": 7.4000001999996545,
+          "y_mm": 3.6445002000000035,
+          "z_min_mm": -4.0000001,
+          "z_max_mm": 48.00000009999983,
+          "volume_mm3": 531.3403015749294,
+          "checks": [
+            "销眼贯通",
+            "短脚",
+            "突出长脚",
+            "短脚端面"
+          ],
+          "measurements": {}
+        }
+      ]
+    },
+    {
+      "file": "pin-spring_heavy-6-30.step",
+      "sha256": "e2e6d9e2f9e9a02b379090ecda953d0eb88aa898e54500a1cb6ea5f92f5ce733",
+      "type": "spring_heavy",
+      "size": "6",
+      "length": "30",
+      "standard": "GB/T 879.1-2000",
+      "toolbox_template": "spring pin slotted heavy duty1 GB",
+      "dimensions": {
+        "nominal_diameter": 6,
+        "chamfer_distance": 1.4,
+        "wall_thickness": 1.2
+      },
+      "solid_count": 1,
+      "readback": [
+        {
+          "product": "pin-spring_heavy-6-30",
+          "x_mm": 5.984962311321113,
+          "y_mm": 6,
+          "z_min_mm": -6.634692795159935e-13,
+          "z_max_mm": 30.000000000000664,
+          "volume_mm3": 504.3324024962192,
+          "checks": [
+            "内孔",
+            "纵向开口",
+            "管壁"
+          ],
+          "measurements": {}
+        }
+      ]
+    },
+    {
+      "file": "pin-spring_light-6-30.step",
+      "sha256": "7087a7ef2a59bbada7af3d1d86b3e1265b3598411e49cb7c1f1fc2ba5fce1343",
+      "type": "spring_light",
+      "size": "6",
+      "length": "30",
+      "standard": "GB/T 879.2-2000",
+      "toolbox_template": "spring pin slotted light duty1 GB",
+      "dimensions": {
+        "nominal_diameter": 6,
+        "chamfer_distance": 0.9,
+        "wall_thickness": 0.75
+      },
+      "solid_count": 1,
+      "readback": [
+        {
+          "product": "pin-spring_light-6-30",
+          "x_mm": 5.994134891751,
+          "y_mm": 6,
+          "z_min_mm": 0,
+          "z_max_mm": 30,
+          "volume_mm3": 355.5554088914025,
+          "checks": [
+            "内孔",
+            "纵向开口",
+            "管壁"
+          ],
+          "measurements": {}
+        }
+      ]
+    },
+    {
+      "file": "pin-taper_a-6-30.step",
+      "sha256": "c16bcc30936afdd3344bad343e2f93270b65a2ebbe49f39f9fac7e31af667a7f",
+      "type": "taper_a",
+      "size": "6",
+      "length": "30",
+      "standard": "GB/T 117-2000",
+      "toolbox_template": "Taper pins GB",
+      "dimensions": {
+        "diameter": 6,
+        "extension_length": 0.8
+      },
+      "solid_count": 1,
+      "readback": [
+        {
+          "product": "pin-taper_a-6-30",
+          "x_mm": 6.584,
+          "y_mm": 6.584,
+          "z_min_mm": 0,
+          "z_max_mm": 30,
+          "volume_mm3": 911.4221591151303,
+          "checks": [
+            "1:50 锥面"
+          ],
+          "measurements": {}
+        }
+      ]
+    },
+    {
+      "file": "pin-taper_b-6-30.step",
+      "sha256": "a6937196581cbc4dedfce18945d18334e7275a6272f2642174e866b7d3ee9e95",
+      "type": "taper_b",
+      "size": "6",
+      "length": "30",
+      "standard": "GB/T 117-2000",
+      "toolbox_template": "Taper pins GB",
+      "dimensions": {
+        "diameter": 6,
+        "extension_length": 0.8
+      },
+      "solid_count": 1,
+      "readback": [
+        {
+          "product": "pin-taper_b-6-30",
+          "x_mm": 6.584,
+          "y_mm": 6.584,
+          "z_min_mm": 0,
+          "z_max_mm": 30,
+          "volume_mm3": 911.4221591151303,
+          "checks": [
+            "1:50 锥面"
+          ],
+          "measurements": {}
+        }
+      ]
+    },
+    {
+      "file": "pin-taper_split-6-75.step",
+      "sha256": "00059186aa9865f38031e4e27da5797a52a058ec5f9305951d2d382081f653b5",
+      "type": "taper_split",
+      "size": "6",
+      "length": "75",
+      "standard": "GB/T 877-1986",
+      "toolbox_template": "Taper pins with split GB",
+      "dimensions": {
+        "diameter": 6,
+        "length_1": 15,
+        "split_pin_width": 1,
+        "chamfer": 1
+      },
+      "solid_count": 1,
+      "readback": [
+        {
+          "product": "pin-taper_split-6-75",
+          "x_mm": 7.5000002,
+          "y_mm": 7.43303457366,
+          "z_min_mm": -1e-07,
+          "z_max_mm": 75.0000001,
+          "volume_mm3": 2584.988582973614,
+          "checks": [
+            "1:50 锥面",
+            "端槽"
+          ],
+          "measurements": {}
+        }
+      ]
+    },
+    {
+      "file": "pin-taper_tapped_a-6-30.step",
+      "sha256": "f9cb0f4cc8e606e60bba0f216948a2cf16680a487a6527fd93411eed0ca5672f",
+      "type": "taper_tapped_a",
+      "size": "6",
+      "length": "30",
+      "standard": "GB/T 118-2000",
+      "toolbox_template": "Taper pins with internal thread GB",
+      "dimensions": {
+        "diameter": 6,
+        "chamfer_distance": 0.8,
+        "hole_depth": 10,
+        "cbore_depth": 1,
+        "inner_diameter2": 4.3,
+        "diameter2": 3.3,
+        "pitch": 0.7,
+        "thread_length": 6,
+        "inner_diameter1": 4
+      },
+      "solid_count": 1,
+      "readback": [
+        {
+          "product": "pin-taper_tapped_a-6-30",
+          "x_mm": 6.6,
+          "y_mm": 6.6,
+          "z_min_mm": 0,
+          "z_max_mm": 30.000000000000004,
+          "volume_mm3": 824.3146423938041,
+          "checks": [
+            "螺纹盲孔",
+            "盲孔底",
+            "1:50 锥面"
+          ],
+          "measurements": {}
+        }
+      ]
+    },
+    {
+      "file": "pin-taper_tapped_b-6-30.step",
+      "sha256": "89d8dc0fa305115822e67ef8a3badb8cc12758effa53a75ab6ccfa1171780f06",
+      "type": "taper_tapped_b",
+      "size": "6",
+      "length": "30",
+      "standard": "GB/T 118-2000",
+      "toolbox_template": "Taper pins with internal thread GB",
+      "dimensions": {
+        "diameter": 6,
+        "chamfer_distance": 0.8,
+        "hole_depth": 10,
+        "cbore_depth": 1,
+        "inner_diameter2": 4.3,
+        "diameter2": 3.3,
+        "pitch": 0.7,
+        "thread_length": 6,
+        "inner_diameter1": 4
+      },
+      "solid_count": 1,
+      "readback": [
+        {
+          "product": "pin-taper_tapped_b-6-30",
+          "x_mm": 6.6,
+          "y_mm": 6.6,
+          "z_min_mm": 0,
+          "z_max_mm": 30.000000000000004,
+          "volume_mm3": 824.3146423938041,
+          "checks": [
+            "螺纹盲孔",
+            "盲孔底",
+            "1:50 锥面"
+          ],
+          "measurements": {}
+        }
+      ]
+    },
+    {
+      "file": "pin-taper_threaded-6-55.step",
+      "sha256": "c46900726a3c4fe7eb04c3e57fdf5daa43634585b09cfa14e24e1470f2cf9606",
+      "type": "taper_threaded",
+      "size": "6",
+      "length": "55",
+      "standard": "GB/T 881-2000",
+      "toolbox_template": "Taper pins with external thread GB",
+      "dimensions": {
+        "inner_diameter1": 6,
+        "width": 20,
+        "inner_diameter2": 6,
+        "diameter3": 4,
+        "thread_length": 1.75,
+        "chamfer_distance": 3
+      },
+      "solid_count": 1,
+      "readback": [
+        {
+          "product": "pin-taper_threaded-6-55",
+          "x_mm": 6.605,
+          "y_mm": 6.605,
+          "z_min_mm": 0,
+          "z_max_mm": 55,
+          "volume_mm3": 1599.4981348988185,
+          "checks": [
+            "螺尾计入公称总长",
+            "1:50 锥面"
+          ],
+          "measurements": {}
+        }
+      ]
+    },
+    {
+      "file": "pin-tapped-6-30.step",
+      "sha256": "419405e26539d22b39c8b28808552a684a51a8c879f9adf431fb6fcc34fc7f24",
+      "type": "tapped",
+      "size": "6",
+      "length": "30",
+      "standard": "GB/T 120.1-2000",
+      "toolbox_template": "Pins with external thread unhardening GB",
+      "dimensions": {
+        "nominal_diameter": 6,
+        "chamfer_distance1": 0.8,
+        "chamfer_distance2": 1.2,
+        "hole_depth": 10,
+        "cbore_depth": 1,
+        "chamfer_diameter2": 4.3,
+        "chamfer_diameter": 3.3,
+        "pitch": 0.7,
+        "thread_length": 6,
+        "thread_diameter": 4
+      },
+      "solid_count": 1,
+      "readback": [
+        {
+          "product": "pin-tapped-6-30",
+          "x_mm": 6.000000000000901,
+          "y_mm": 6,
+          "z_min_mm": 0,
+          "z_max_mm": 30,
+          "volume_mm3": 730.8198733705827,
+          "checks": [
+            "螺纹盲孔",
+            "盲孔底"
+          ],
+          "measurements": {}
+        }
+      ]
+    },
+    {
+      "file": "pin-tapped_hardened_a-6-30.step",
+      "sha256": "f76935e2be0971c020264c6881bb297d9776d1cb79480760ca2e8c52958982d3",
+      "type": "tapped_hardened_a",
+      "size": "6",
+      "length": "30",
+      "standard": "GB/T 120.2-2000",
+      "toolbox_template": "Pins with external thread hardening GB",
+      "dimensions": {
+        "nominal_diameter": 6,
+        "chamfer_distance": 0.8,
+        "chamfer_distance2": 2.1,
+        "hole_depth": 10,
+        "chamfer_distance3": 1,
+        "chamfer_diameter2": 4.3,
+        "chamfer_diameter": 3.3,
+        "pitch": 0.7,
+        "thread_length": 6,
+        "thread_diameter": 4
+      },
+      "solid_count": 1,
+      "readback": [
+        {
+          "product": "pin-tapped_hardened_a-6-30",
+          "x_mm": 6,
+          "y_mm": 6,
+          "z_min_mm": 0,
+          "z_max_mm": 30,
+          "volume_mm3": 707.8478515783245,
+          "checks": [
+            "螺纹盲孔",
+            "盲孔底"
+          ],
+          "measurements": {}
+        }
+      ]
+    },
+    {
+      "file": "pin-tapped_hardened_b-6-30.step",
+      "sha256": "fa96aade4b1f373f8874544e513de9ea48ea468328ab429bb6ac0b112cd0d918",
+      "type": "tapped_hardened_b",
+      "size": "6",
+      "length": "30",
+      "standard": "GB/T 120.2-2000",
+      "toolbox_template": "Pins with external thread hardening GB",
+      "dimensions": {
+        "nominal_diameter": 6,
+        "chamfer_distance": 0.8,
+        "chamfer_distance2": 2.1,
+        "hole_depth": 10,
+        "chamfer_distance3": 1,
+        "chamfer_diameter2": 4.3,
+        "chamfer_diameter": 3.3,
+        "pitch": 0.7,
+        "thread_length": 6,
+        "thread_diameter": 4
+      },
+      "solid_count": 1,
+      "readback": [
+        {
+          "product": "pin-tapped_hardened_b-6-30",
+          "x_mm": 6.000000000001343,
+          "y_mm": 6,
+          "z_min_mm": 0,
+          "z_max_mm": 30,
+          "volume_mm3": 722.2463010491801,
+          "checks": [
+            "螺纹盲孔",
+            "盲孔底"
+          ],
+          "measurements": {}
+        }
+      ]
+    },
+    {
+      "file": "pin-threaded-6-18.step",
+      "sha256": "fc35da1ed710ae5045102db645e743091036d5bc601a06de3796681976d9eb77",
+      "type": "threaded",
+      "size": "6",
+      "length": "18",
+      "standard": "GB/T 878-1986",
+      "toolbox_template": "Pins with external thread GB",
+      "dimensions": {
+        "diameter": 6,
+        "hole_diameter": 6,
+        "pitch": 1,
+        "head_length": 6.6,
+        "split_pin_width": 1,
+        "diameter2": 5,
+        "slot_depth": 2.9,
+        "chamfer": 1
+      },
+      "solid_count": 1,
+      "readback": [
+        {
+          "product": "pin-threaded-6-18",
+          "x_mm": 6,
+          "y_mm": 6,
+          "z_min_mm": 0,
+          "z_max_mm": 18.000000000000075,
+          "volume_mm3": 483.2203721775911,
+          "checks": [
+            "端槽"
+          ],
+          "measurements": {}
+        }
+      ]
+    }
+  ]
+}

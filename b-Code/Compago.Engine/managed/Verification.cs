@@ -9,9 +9,8 @@ internal static class Verification
     private const double Tolerance = 1e-5;
     private const string Root = "BearingPedestal";
 
-    internal static Measurements ReadStep(BearingModel model, string path)
+    internal static List<StepNode> MatchStep(BearingModel model, StepTree tree)
     {
-        using var tree = new StepTree(path);
         var remaining = tree.ReadNodes();
         var expected = new List<(Definition Definition, string Path, Position World)>();
         AddExpected(model.Root, "", default);
@@ -24,7 +23,8 @@ internal static class Verification
             int index = remaining.FindIndex(node => node.Path == item.Path &&
                 node.IsAssembly == (item.Definition is Assembly) &&
                 Close(node.World.X, item.World.X) && Close(node.World.Y, item.World.Y) &&
-                Close(node.World.Z, item.World.Z));
+                Close(node.World.Z, item.World.Z) &&
+                Close(Math.IEEERemainder(node.World.RotationZ - item.World.RotationZ, Math.Tau), 0));
             Require(index >= 0, $"STEP placement or hierarchy changed at {item.Path} ({item.World}).");
             StepNode node = remaining[index];
             remaining.RemoveAt(index);
@@ -37,15 +37,37 @@ internal static class Verification
             if (item.Definition is Part part)
             {
                 using var actual = tree.ShapeAt(node.Index);
-                var source = part.Shape.Measure();
-                var imported = actual.Measure();
-                Require(Math.Abs(source.Volume - imported.Volume) < 1e-3 &&
-                    Close(source.ZMin, imported.ZMin) && Close(source.ZMax, imported.ZMax),
-                    $"STEP solid changed at {item.Path}.");
+                try
+                {
+                    var source = part.Shape.Measure();
+                    var imported = actual.Measure();
+                    Require(Math.Abs(source.Volume - imported.Volume) < 1e-3 &&
+                        Close(source.ZMin, imported.ZMin) && Close(source.ZMax, imported.ZMax),
+                        "Volume or axial bounds changed.");
+                }
+                catch (InvalidOperationException error)
+                {
+                    throw new InvalidOperationException($"STEP solid check failed at {item.Path}: {error.Message}", error);
+                }
             }
         }
         Require(definitions.Values.Distinct().Count() == definitions.Count, "STEP merged different definitions.");
+        return matched;
 
+        void AddExpected(Definition def, string parent, Position world)
+        {
+            string fullPath = parent.Length == 0 ? def.Name : $"{parent}/{def.Name}";
+            expected.Add((def, fullPath, world));
+            if (def is Assembly assembly)
+                foreach (var occurrence in assembly.Components)
+                    AddExpected(occurrence.Definition, fullPath, world + occurrence.Local);
+        }
+    }
+
+    internal static Measurements ReadStep(BearingModel model, string path)
+    {
+        using var tree = new StepTree(path);
+        var matched = MatchStep(model, tree);
         var shaft = matched.Single(n => n.Path == $"{Root}/RotorModule/SteppedShaft");
         var rings = matched.Where(n => n.Path == $"{Root}/RotorModule/InnerRing")
             .OrderBy(n => n.World.Z).ToArray();
@@ -76,15 +98,6 @@ internal static class Verification
             rings[0].World.Z, rings[1].World.Z, upperBalls.World.Z,
             matched.Count(node => node.IsAssembly), matched.Count(node => !node.IsAssembly),
             matched.Where(node => !node.IsAssembly).Select(node => node.DefinitionId).Distinct().Count());
-
-        void AddExpected(Definition def, string parent, Position world)
-        {
-            string fullPath = parent.Length == 0 ? def.Name : $"{parent}/{def.Name}";
-            expected.Add((def, fullPath, world));
-            if (def is Assembly assembly)
-                foreach (var occurrence in assembly.Components)
-                    AddExpected(occurrence.Definition, fullPath, world + occurrence.Local);
-        }
     }
 
     internal static void CheckCase(Measurements actual, BearingParameters input)

@@ -52,7 +52,7 @@ static async Task TestHostLoadsPackage()
             "宿主没有接上模块：" + string.Join("；", module.GetProperty("attachFailures").EnumerateArray().Select(item => item.GetString()))
             + "；诊断：" + string.Join("；", reply.GetProperty("diagnostics").EnumerateArray().Select(item => item.GetString())));
         Equal(CompagoIdentity.Name, module.GetProperty("name").GetString());
-        Equal(7, module.GetProperty("commandCount").GetInt32());
+        Equal(10, module.GetProperty("commandCount").GetInt32());
 
         var page = (await ReadPageProtocol(archive, "compago.ui.describe")).GetProperty("pages")[0];
         Equal(CompagoIdentity.Domain, page.GetProperty("id").GetString());
@@ -74,7 +74,12 @@ static async Task TestHostLoadsPackage()
         Equal(1, rows.GetArrayLength());
         Equal("compago.support.twin_bearing", rows[0].GetProperty("command").GetString());
         var fasteners = await ReadPageProtocol(archive, "compago.ui.data category=" + filter.GetProperty("options")[2].GetString());
-        Equal(3, fasteners.GetArrayLength());
+        Equal(5, fasteners.GetArrayLength());
+        Equal("compago.fastener.key", fasteners[3].GetProperty("command").GetString());
+        Equal("compago.fastener.pin", fasteners[4].GetProperty("command").GetString());
+        await ExpectRejection(archive, "compago.fastener.key type=woodruff size=4x7.5x19 length=40", "省略");
+        await ExpectRejection(archive, "compago.fastener.key type=spline size=8x7 length=40", "6x23x26x6");
+        await ExpectRejection(archive, "compago.fastener.pin type=cylindrical size=6 length=250", "30");
         Equal("螺母", fasteners[0].GetProperty("title").GetString());
         Equal("compago.fastener.nut", fasteners[0].GetProperty("command").GetString());
         Equal(0, (await ReadPageProtocol(archive, "compago.ui.data category=unknown")).GetArrayLength());
@@ -85,6 +90,15 @@ static async Task TestHostLoadsPackage()
         Equal("垫圈", fasteners[2].GetProperty("title").GetString());
         Equal("compago.fastener.washer", fasteners[2].GetProperty("command").GetString());
         Equal("size, type", fasteners[2].GetProperty("parameters").GetString());
+        var bearings = await ReadPageProtocol(archive, "compago.ui.data category=" + filter.GetProperty("options")[3].GetString());
+        Equal(1, bearings.GetArrayLength());
+        Equal("轴承", bearings[0].GetProperty("title").GetString());
+        Equal("compago.bearing.generate", bearings[0].GetProperty("command").GetString());
+        Equal("type, size, closure", bearings[0].GetProperty("parameters").GetString());
+        await ExpectRejection(archive, "compago.bearing.generate type=deep_groove_ball size=25x52x16 closure=open", "25x52x15");
+        await ExpectRejection(archive, "compago.bearing.generate type=deep_groove_ball size=25x52x15 closure=single", "shield");
+        await ExpectRejection(archive, "compago.bearing.generate type=angular_contact_ball size=25x52x15 closure=shield", "可选 open");
+        await ExpectRejection(archive, "compago.bearing.generate type=cylindrical_roller size=10x26x8 closure=open", "25x52x15");
         await ExpectRejection(archive, "compago.fastener.washer size=M2 type=large", "可选 M3");
         await ExpectRejection(archive, "compago.fastener.washer size=M64 type=spring", "M48");
         await ExpectRejection(archive, "compago.fastener.washer size=M7 type=flat", "M8");

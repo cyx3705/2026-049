@@ -33,6 +33,9 @@
     <Compile Include="..\Compago.Engine\managed\HexNutSpecs.cs" Link="HexNutSpecs.cs" />
     <Compile Include="..\Compago.Engine\managed\ScrewSpecs.cs" Link="ScrewSpecs.cs" />
     <Compile Include="..\Compago.Engine\managed\WasherSpecs.cs" Link="WasherSpecs.cs" />
+    <Compile Include="..\Compago.Engine\managed\KeyPinSpecs.cs" Link="KeyPinSpecs.cs" />
+    <EmbeddedResource Include="..\Compago.Engine\managed\KeyPinCatalog.json" LogicalName="Compago.KeyPinCatalog.json" />
+    <Compile Include="..\Compago.Engine\managed\BearingSpecs.cs" Link="BearingSpecs.cs" />
     <None Include="$(CompagoRuntimeRoot)\**\*" Condition="'$(CompagoRuntimeRoot)' != ''"
           Link="engine\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

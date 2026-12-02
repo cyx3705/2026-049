@@ -4,6 +4,16 @@
 #include <BRepAlgoAPI_Fuse.hxx>
 #include <BRepBuilderAPI_MakeFace.hxx>
 #include <BRepBuilderAPI_MakePolygon.hxx>
+#include <BRepBuilderAPI_Transform.hxx>
+#include <BRepFilletAPI_MakeChamfer.hxx>
+#include <BRepFilletAPI_MakeFillet.hxx>
+#include <ShapeUpgrade_UnifySameDomain.hxx>
+#include <TopExp.hxx>
+#include <BRepBuilderAPI_MakeEdge.hxx>
+#include <BRepBuilderAPI_MakeWire.hxx>
+#include <BRepOffsetAPI_MakePipeShell.hxx>
+#include <GC_MakeArcOfCircle.hxx>
+#include <Geom_BezierCurve.hxx>
 #include <BRepBndLib.hxx>
 #include <BRepCheck_Analyzer.hxx>
 #include <BRepClass3d_SolidClassifier.hxx>
@@ -13,6 +23,7 @@
 #include <BRepPrimAPI_MakeCylinder.hxx>
 #include <BRepPrimAPI_MakeCone.hxx>
 #include <BRepPrimAPI_MakePrism.hxx>
+#include <BRepPrimAPI_MakeRevol.hxx>
 #include <BRepPrimAPI_MakeSphere.hxx>
 #include <BRepPrimAPI_MakeTorus.hxx>
 #include <Bnd_Box.hxx>
@@ -90,6 +101,7 @@ struct StepNode {
     int definitionId;
     bool assembly;
     gp_XYZ position;
+    double rotationZ;
     TopoDS_Shape shape;
 };
 
@@ -110,7 +122,7 @@ void visit(StepTree& tree, const Handle(XCAFDoc_ShapeTool)& tool, const TDF_Labe
     const bool assembly = tool->IsAssembly(definition);
     const int index = static_cast<int>(tree.nodes.size());
     tree.nodes.push_back({TCollection_AsciiString(name->Get()).ToCString(),
-        parent, id, assembly, world.TranslationPart(),
+        parent, id, assembly, world.TranslationPart(), std::atan2(world.Value(2, 1), world.Value(1, 1)),
         assembly ? TopoDS_Shape() : tool->GetShape(definition)});
     if (!assembly) return;
 
@@ -121,11 +133,12 @@ void visit(StepTree& tree, const Handle(XCAFDoc_ShapeTool)& tool, const TDF_Labe
         TDF_Label referred;
         require(tool->GetReferredShape(occurrence, referred), "Invalid STEP occurrence");
         const auto pose = tool->GetLocation(occurrence).Transformation();
+        gp_Trsf expectedPose;
+        expectedPose.SetRotation(gp::OZ(), std::atan2(pose.Value(2, 1), pose.Value(1, 1)));
         for (int row = 1; row <= 3; ++row) {
             for (int column = 1; column <= 3; ++column) {
-                const double identity = row == column ? 1.0 : 0.0;
-                require(std::abs(pose.Value(row, column) - identity) < 1e-8,
-                        "Unexpected rotation or scaling in a translation-only assembly");
+                require(std::abs(pose.Value(row, column) - expectedPose.Value(row, column)) < 1e-8,
+                        "STEP occurrence must have a rigid Z-axis rotation and translation");
             }
         }
         visit(tree, tool, referred, world * pose, index);
@@ -138,6 +151,91 @@ COMPAGO_API const char* compago_error() noexcept { return errorText.c_str(); }
 COMPAGO_API void compago_shape_free(TopoDS_Shape* shape) noexcept { delete shape; }
 COMPAGO_API void compago_doc_free(Document* doc) noexcept { delete doc; }
 COMPAGO_API void compago_tree_free(StepTree* tree) noexcept { delete tree; }
+
+COMPAGO_API int compago_bounds_xy(const TopoDS_Shape* shape, double* x, double* y) noexcept
+{
+    return checked(-1, [&] {
+        Bnd_Box box;
+        BRepBndLib::AddOptimal(*shape, box, false, false);
+        const auto span = box.CornerMax().XYZ() - box.CornerMin().XYZ();
+        *x = span.X();
+        *y = span.Y();
+        return 0;
+    });
+}
+
+COMPAGO_API TopoDS_Shape* compago_finish_rims(const TopoDS_Shape* shape, double distance, int round) noexcept
+{
+    return checked<TopoDS_Shape*>(nullptr, [&] {
+        ShapeUpgrade_UnifySameDomain unify(*shape, true, true, false);
+        unify.Build();
+        const auto stock = unify.Shape();
+        BRepFilletAPI_MakeFillet fillet(stock);
+        BRepFilletAPI_MakeChamfer chamfer(stock);
+        TopTools_IndexedMapOfShape edges;
+        TopExp::MapShapes(stock, TopAbs_EDGE, edges);
+        for (int i = 1; i <= edges.Extent(); ++i) {
+            auto edge = TopoDS::Edge(edges(i));
+            Bnd_Box bounds;
+            BRepBndLib::AddOptimal(edge, bounds, false, false);
+            if (bounds.CornerMax().Z() - bounds.CornerMin().Z() > 1e-6) continue;
+            if (round) fillet.Add(distance, edge);
+            else chamfer.Add(distance, edge);
+        }
+        return ownedShape(round ? fillet.Shape() : chamfer.Shape());
+    });
+}
+
+COMPAGO_API TopoDS_Shape* compago_polygon_prism(const double* xyz, int count,
+                                                double dx, double dy, double dz) noexcept
+{
+    return checked<TopoDS_Shape*>(nullptr, [&] {
+        require(xyz && count >= 9 && count % 3 == 0, "Invalid prism section");
+        BRepBuilderAPI_MakePolygon wire;
+        for (int i = 0; i < count; i += 3)
+            wire.Add(gp_Pnt(xyz[i], xyz[i+1], xyz[i+2]));
+        wire.Close();
+        const auto face = BRepBuilderAPI_MakeFace(wire.Wire()).Face();
+        return ownedShape(BRepPrimAPI_MakePrism(face, gp_Vec(dx, dy, dz)).Shape());
+    });
+}
+
+COMPAGO_API TopoDS_Shape* compago_reorient(const TopoDS_Shape* shape, double ax, double ay, double az,
+                                           double angle, double x, double y, double z) noexcept
+{
+    return checked<TopoDS_Shape*>(nullptr, [&] {
+        gp_Trsf pose;
+        pose.SetRotation(gp_Ax1(gp::Origin(), gp_Dir(ax, ay, az)), angle);
+        pose.SetTranslationPart(gp_Vec(x, y, z));
+        // Bake the transform into part geometry. XCAF placements are reserved for assembly instances.
+        return ownedShape(BRepBuilderAPI_Transform(*shape, pose, true).Shape());
+    });
+}
+
+// Sweep a half-disk along tangent cubic segments in the XZ plane. The first tangent is +Z.
+COMPAGO_API TopoDS_Shape* compago_sweep_half_disk(const double* xz, int count, double radius) noexcept
+{
+    return checked<TopoDS_Shape*>(nullptr, [&] {
+        require(xz && count >= 8 && (count - 2) % 6 == 0 && radius > 0, "Invalid sweep path");
+        BRepBuilderAPI_MakeWire spine;
+        for (int i = 0; i + 7 < count; i += 6) {
+            TColgp_Array1OfPnt poles(1, 4);
+            for (int j = 0; j < 4; ++j)
+                poles.SetValue(j + 1, gp_Pnt(xz[i+2*j], 0, xz[i+2*j+1]));
+            spine.Add(BRepBuilderAPI_MakeEdge(new Geom_BezierCurve(poles)).Edge());
+        }
+        const gp_Pnt a(xz[0], -radius, xz[1]), b(xz[0], radius, xz[1]), mid(xz[0]+radius, 0, xz[1]);
+        BRepBuilderAPI_MakeWire section;
+        section.Add(BRepBuilderAPI_MakeEdge(GC_MakeArcOfCircle(a, mid, b).Value()).Edge());
+        section.Add(BRepBuilderAPI_MakeEdge(b, a).Edge());
+        BRepOffsetAPI_MakePipeShell pipe(spine.Wire());
+        pipe.SetMode(gp_Dir(0, 1, 0));
+        pipe.Add(section.Wire());
+        pipe.Build();
+        require(pipe.IsDone() && pipe.MakeSolid(), "Half-disk sweep failed");
+        return ownedShape(pipe.Shape());
+    });
+}
 
 COMPAGO_API TopoDS_Shape* compago_box(double x, double y, double z, double dx, double dy, double dz) noexcept
 {
@@ -158,6 +256,22 @@ COMPAGO_API TopoDS_Shape* compago_sphere(double radius, double z) noexcept
 {
     return checked<TopoDS_Shape*>(nullptr, [&] {
         return ownedShape(BRepPrimAPI_MakeSphere(gp_Pnt(0, 0, z), radius).Shape());
+    });
+}
+
+COMPAGO_API TopoDS_Shape* compago_revolve_profile(const double* section, int length) noexcept
+{
+    return checked<TopoDS_Shape*>(nullptr, [&] {
+        require(section && length >= 6 && length % 2 == 0, "Invalid radial section");
+        BRepBuilderAPI_MakePolygon wire;
+        for (int i = 0; i < length; i += 2) {
+            require(std::isfinite(section[i]) && section[i] > 0 && std::isfinite(section[i + 1]),
+                    "Invalid radial section point");
+            wire.Add(gp_Pnt(section[i], 0, section[i + 1]));
+        }
+        wire.Close();
+        const auto face = BRepBuilderAPI_MakeFace(wire.Wire()).Face();
+        return ownedShape(BRepPrimAPI_MakeRevol(face, gp_Ax1(gp::Origin(), gp::DZ())).Shape());
     });
 }
 
@@ -354,11 +468,13 @@ COMPAGO_API int compago_doc_definition(Document* doc, const char* name, const To
     });
 }
 
-COMPAGO_API int compago_doc_insert(Document* doc, int parent, int child, double x, double y, double z) noexcept
+COMPAGO_API int compago_doc_insert_z(Document* doc, int parent, int child,
+                                  double x, double y, double z, double rotationZ) noexcept
 {
     return checked(-1, [&] {
         gp_Trsf pose;
-        pose.SetTranslation(gp_Vec(x, y, z));
+        pose.SetRotation(gp::OZ(), rotationZ);
+        pose.SetTranslationPart(gp_Vec(x, y, z));
         const auto label = doc->tool->AddComponent(doc->definitions.at(parent),
             doc->definitions.at(child), TopLoc_Location(pose));
         require(!label.IsNull(), "XCAF insertion failed");
@@ -400,8 +516,9 @@ COMPAGO_API int compago_tree_count(const StepTree* tree) noexcept
     return static_cast<int>(tree->nodes.size());
 }
 
-COMPAGO_API int compago_tree_node(const StepTree* tree, int index, const char** name,
-                                int* parent, int* id, int* assembly, double* x, double* y, double* z) noexcept
+COMPAGO_API int compago_tree_node_pose(const StepTree* tree, int index, const char** name,
+                                int* parent, int* id, int* assembly, double* x, double* y, double* z,
+                                double* rotationZ) noexcept
 {
     return checked(-1, [&] {
         const auto& node = tree->nodes.at(index);
@@ -412,6 +529,7 @@ COMPAGO_API int compago_tree_node(const StepTree* tree, int index, const char** 
         *x = node.position.X();
         *y = node.position.Y();
         *z = node.position.Z();
+        *rotationZ = node.rotationZ;
         return 0;
     });
 }

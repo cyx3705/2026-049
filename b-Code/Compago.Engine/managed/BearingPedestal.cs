@@ -1,8 +1,13 @@
 namespace Compago;
 
-internal readonly record struct Position(double X = 0, double Y = 0, double Z = 0)
+internal readonly record struct Position(double X = 0, double Y = 0, double Z = 0, double RotationZ = 0)
 {
-    public static Position operator +(Position a, Position b) => new(a.X + b.X, a.Y + b.Y, a.Z + b.Z);
+    public static Position operator +(Position parent, Position local)
+    {
+        var (sin, cos) = Math.SinCos(parent.RotationZ);
+        return new(parent.X + local.X * cos - local.Y * sin,
+            parent.Y + local.X * sin + local.Y * cos, parent.Z + local.Z, parent.RotationZ + local.RotationZ);
+    }
 }
 
 internal abstract class Definition(string name)
@@ -36,12 +41,35 @@ public readonly record struct BearingParameters(double ShaftDiameterMm, double B
 internal sealed class Geometry : IDisposable
 {
     private readonly List<Shape> shapes = [];
+    internal Shape FinishRims(Shape stock, double distance, bool round = false) =>
+        Own(Native.FinishRims(stock, distance, round ? 1 : 0));
+
+    internal unsafe Shape SweepHalfDisk(ReadOnlySpan<double> xz, double radius)
+    {
+        fixed (double* path = xz)
+            return Own(Native.SweepHalfDisk(path, xz.Length, radius));
+    }
+
+    internal unsafe Shape Prism(ReadOnlySpan<double> xyz, double dx, double dy, double dz)
+    {
+        fixed (double* points = xyz)
+            return Own(Native.PolygonPrism(points, xyz.Length, dx, dy, dz));
+    }
+
+    internal Shape Reorient(Shape shape, double ax, double ay, double az, double angle,
+        double x = 0, double y = 0, double z = 0) =>
+        Own(Native.Reorient(shape, ax, ay, az, angle, x, y, z));
 
     internal Shape Box(double x, double y, double z, double dx, double dy, double dz) =>
         Own(Native.Box(x, y, z, dx, dy, dz));
     internal Shape Cylinder(double diameter, double z, double height, double x = 0, double y = 0) =>
         Own(Native.Cylinder(x, y, z, diameter, height));
     internal Shape Sphere(double radius, double z = 0) => Own(Native.Sphere(radius, z));
+    internal unsafe Shape RevolveProfile(ReadOnlySpan<double> section)
+    {
+        fixed (double* points = section)
+            return Own(Native.RevolveProfile(points, section.Length));
+    }
     internal Shape HelicalRing(double innerRadius, double outerRadius, double thickness, double rise, double gapRadians) =>
         Own(Native.HelicalRing(innerRadius, outerRadius, thickness, rise, gapRadians));
     internal Shape HexPrism(double acrossFlats, double height, double z = 0) => Own(Native.HexPrism(acrossFlats, height, z));
@@ -103,7 +131,7 @@ public sealed class BearingModel : IDisposable
                 {
                     var position = instance.Local;
                     Native.Check(Native.Insert(doc, id, WriteDefinition(instance.Definition),
-                        position.X, position.Y, position.Z));
+                        position.X, position.Y, position.Z, position.RotationZ));
                 }
             }
             return id;

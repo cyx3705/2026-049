@@ -14,6 +14,7 @@ public sealed class CompagoModule : IModuleContextAware
     private const string NutCommand = CompagoIdentity.Domain + ".fastener.nut";
     private const string ScrewCommand = CompagoIdentity.Domain + ".fastener.screw";
     private const string WasherCommand = CompagoIdentity.Domain + ".fastener.washer";
+    private const string BearingCommand = CompagoIdentity.Domain + ".bearing.generate";
 
     public void Attach(IModuleContext context)
     {
@@ -80,16 +81,78 @@ public sealed class CompagoModule : IModuleContextAware
             ],
             Handler = input => ExportWasherAsync(input, context.Environment),
         };
+        var bearing = new CommandDescriptor
+        {
+            Name = BearingCommand,
+            CommandClass = "bearing",
+            Summary = "按离散安装尺寸和端部形式生成轴承 STEP 装配",
+            Example = BearingCommand + " type=deep_groove_ball size=25x52x15 closure=shield",
+            Parameters =
+            [
+                new() { Name = "type", Required = true, AllowedValues = BearingSpecs.Types(),
+                    Description = "deep_groove_ball 单列深沟球、angular_contact_ball 单列角接触球、cylindrical_roller NU 型圆柱滚子" },
+                new() { Name = "size", Required = true, AllowedValues = BearingSpecs.Sizes(),
+                    Description = "目录安装尺寸选项，按孔径×外径×总宽排列，单位 mm" },
+                new() { Name = "closure", Required = true, AllowedValues = BearingSpecs.ClosureIds(),
+                    Description = "open 开式；深沟球还可选 shield 双面金属防尘盖或 seal 双面橡胶密封圈" },
+            ],
+            Handler = input => ExportBearingAsync(input, context.Environment),
+        };
+        var key = KeyPinCommand("key", "键", "parallel_a", "8x7", "40", context.Environment);
+        var pin = KeyPinCommand("pin", "销", "cylindrical", "6", "30", context.Environment);
         context.RegisterCommands(registrar =>
         {
             registrar.Register(twinBearing);
             registrar.Register(hexNut);
             registrar.Register(screw);
             registrar.Register(washer);
+            registrar.Register(bearing);
+            registrar.Register(key);
+            registrar.Register(pin);
             CompagoPage.Register(registrar,
                 [new("双列轴承座", "轴承座", twinBearing, "STEP AP242"), new("螺母", "紧固件", hexNut, "STEP AP242"),
-                    new("螺钉", "紧固件", screw, "STEP AP242"), new("垫圈", "紧固件", washer, "STEP AP242")]);
+                    new("螺钉", "紧固件", screw, "STEP AP242"), new("垫圈", "紧固件", washer, "STEP AP242"),
+                    new("轴承", "轴承", bearing, "STEP AP242"), new("键", "紧固件", key, "STEP AP242"),
+                    new("销", "紧固件", pin, "STEP AP242")]);
         });
+    }
+
+    private static CommandDescriptor KeyPinCommand(string kind, string title, string exampleType, string size,
+        string length, IModuleEnvironment environment)
+    {
+        var name = CompagoIdentity.Domain + ".fastener." + kind;
+        var families = KeyPinSpecs.Families.Where(f => f.Kind == kind).ToArray();
+        return new CommandDescriptor
+        {
+            Name = name, CommandClass = "fastener", Summary = $"按 GB Toolbox 型式与规格生成{title}并回读 STEP",
+            Example = $"{name} type={exampleType} size={size} length={length}",
+            Parameters =
+            [
+                new() { Name = "type", Required = true, AllowedValues = families.SelectMany(f => f.Types).ToArray(),
+                    Description = $"{title}的结构型式，后缀 a/b/c/d 对应标准型式" },
+                new() { Name = "size", Required = true, AllowedValues = families.SelectMany(f => f.Rows.Keys).Distinct().ToArray(),
+                    Description = "型式对应的公称规格，花键按齿数×小径×大径×齿宽，切向键按轴径" },
+                new() { Name = "length", Required = kind == "pin",
+                    AllowedValues = families.SelectMany(f => f.Rows.Values).SelectMany(r => r.Lengths).Distinct().ToArray(),
+                    Description = "标准公称长度选项（mm），半圆键与切向键省略" },
+            ],
+            Handler = input =>
+            {
+                KeyPinSpecs.Spec spec;
+                try
+                {
+                    spec = KeyPinSpecs.Resolve(kind, input.RequireString("type"), input.RequireString("size"), input.GetString("length"));
+                }
+                catch (ArgumentException error)
+                {
+                    return Task.FromResult(CommandResult.Fail(error.Message));
+                }
+                return ExportAsync(input, environment, spec.Name,
+                    ["--build-key-pin-report", kind, spec.Type, spec.Size, spec.LengthOption ?? "-"],
+                    $"正在生成{title}并回读 STEP。", (destination, specification) =>
+                        CommandResult.Ok($"已回读验证 {spec.Name}\n{destination}", new { step_path = destination, specification }));
+            }
+        };
     }
 
     private static async Task<CommandResult> ExportTwinBearingAsync(CommandContext input, IModuleEnvironment environment)
@@ -170,6 +233,26 @@ public sealed class CompagoModule : IModuleContextAware
             "正在生成垫圈，并回读 STEP 校验实体和尺寸。",
             (destination, specification) => CommandResult.Ok(
                 $"已回读验证 {spec.Size} {spec.Family.Title}\n{destination}",
+                new { step_path = destination, specification }));
+    }
+
+    private static Task<CommandResult> ExportBearingAsync(CommandContext input, IModuleEnvironment environment)
+    {
+        BearingSpecs.Spec spec;
+        try
+        {
+            spec = BearingSpecs.Resolve(input.RequireString("type"), input.RequireString("size"), input.RequireString("closure"));
+        }
+        catch (ArgumentException error)
+        {
+            return Task.FromResult(CommandResult.Fail(error.Message));
+        }
+
+        return ExportAsync(input, environment, $"bearing-{spec.FileToken}",
+            ["--build-bearing-family-report", spec.Type, spec.Dimensions.Size, spec.Closure.Id],
+            "正在生成轴承，并回读 STEP 校验安装尺寸和装配层级。",
+            (destination, specification) => CommandResult.Ok(
+                $"已回读验证 {spec.Designation} {spec.Family.Title}\n{destination}",
                 new { step_path = destination, specification }));
     }
 
