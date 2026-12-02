@@ -14,7 +14,7 @@
       "appshell-module"
     ],
     "status": "active",
-    "version": "0.1.14",
+    "version": "0.1.17",
     "branch": "main"
   },
   "paths": {
@@ -57,6 +57,7 @@
   },
   "commands": {
     "setup": null,
+    "verifyRendering": "dotnet run --project ./b-Code/Compago.Tests/Compago.Tests.csproj -c Release -p:NuGetAudit=false -- --render-candidate <候选包路径> ./b-Samples/NutFamilies/M10x1.25-nylon.step",
     "verifyKeyPins": "pwsh -NoProfile -File ./b-Code/Compago/eng/Test-CompagoKeyPins.ps1 -EngineDirectory <候选包引擎目录> -OutputDirectory <验证目录> -Cases Samples",
     "build": "dotnet build .\\b-Code\\Compago\\Compago.csproj -c Release -p:NuGetAudit=false",
     "test": "dotnet run --project .\\b-Code\\Compago.Tests\\Compago.Tests.csproj -c Release -p:NuGetAudit=false",

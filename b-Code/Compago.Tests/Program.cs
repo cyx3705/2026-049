@@ -6,6 +6,13 @@ using System.Text.Json;
 using Compago;
 
 Console.OutputEncoding = Encoding.UTF8;
+if (args is ["--render-candidate", var renderCandidate, var renderModel])
+{
+    await RenderProbe.RunAsync(renderCandidate, renderModel, Probe);
+    Console.WriteLine("PASS Compago Vulcan and MCP rendering");
+    return;
+}
+
 TestVersionsAgree();
 Console.WriteLine("PASS Compago identity and version");
 await TestHostLoadsPackage();
@@ -52,7 +59,7 @@ static async Task TestHostLoadsPackage()
             "宿主没有接上模块：" + string.Join("；", module.GetProperty("attachFailures").EnumerateArray().Select(item => item.GetString()))
             + "；诊断：" + string.Join("；", reply.GetProperty("diagnostics").EnumerateArray().Select(item => item.GetString())));
         Equal(CompagoIdentity.Name, module.GetProperty("name").GetString());
-        Equal(10, module.GetProperty("commandCount").GetInt32());
+        Equal(12, module.GetProperty("commandCount").GetInt32());
 
         var page = (await ReadPageProtocol(archive, "compago.ui.describe")).GetProperty("pages")[0];
         Equal(CompagoIdentity.Domain, page.GetProperty("id").GetString());
@@ -95,6 +102,20 @@ static async Task TestHostLoadsPackage()
         Equal("轴承", bearings[0].GetProperty("title").GetString());
         Equal("compago.bearing.generate", bearings[0].GetProperty("command").GetString());
         Equal("type, size, closure", bearings[0].GetProperty("parameters").GetString());
+        var profiles = await ReadPageProtocol(archive, "compago.ui.data category=型材");
+        Equal(1, profiles.GetArrayLength());
+        Equal("铝型材", profiles[0].GetProperty("title").GetString());
+        Equal("compago.profile.aluminum", profiles[0].GetProperty("command").GetString());
+        Equal("section, length_mm", profiles[0].GetProperty("parameters").GetString());
+        await ExpectRejection(archive, "compago.profile.aluminum section=4040 length_mm=300", "eu_j4040ge");
+        await ExpectRejection(archive, "compago.profile.aluminum section=gb_4040 length_mm=0", "50–6000");
+        await ExpectRejection(archive, "compago.profile.aluminum section=eu_j4040ge length_mm=6001", "50–6000");
+        await ExpectRejection(archive, "compago.profile.aluminum section=gb_4040 length_mm=300 slot_mm=8.2", "未知参数");
+        var renderers = await ReadPageProtocol(archive, "compago.ui.data category=渲染");
+        Equal(1, renderers.GetArrayLength());
+        Equal("compago.render.views", renderers[0].GetProperty("command").GetString());
+        Equal("step_path, hidden_lines", renderers[0].GetProperty("parameters").GetString());
+        await ExpectRejection(archive, "compago.render.views step_path=relative.step", "绝对路径");
         await ExpectRejection(archive, "compago.bearing.generate type=deep_groove_ball size=25x52x16 closure=open", "25x52x15");
         await ExpectRejection(archive, "compago.bearing.generate type=deep_groove_ball size=25x52x15 closure=single", "shield");
         await ExpectRejection(archive, "compago.bearing.generate type=angular_contact_ball size=25x52x15 closure=shield", "可选 open");

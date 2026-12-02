@@ -78,6 +78,9 @@ internal static partial class Native
     [LibraryImport(Library, EntryPoint = "compago_fuse")]
     internal static partial nint Fuse(Shape first, Shape second);
 
+    [LibraryImport(Library, EntryPoint = "compago_unify_faces")]
+    internal static partial nint UnifyFaces(Shape shape);
+
     [LibraryImport(Library, EntryPoint = "compago_measure")]
     internal static partial int Measure(Shape shape, out double volume, out double zMin, out double zMax);
 

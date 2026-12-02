@@ -1,5 +1,4 @@
 using System.ComponentModel;
-using System.Diagnostics;
 using System.Globalization;
 using System.Text.Json;
 using HistoryVulcan.Core.Commands;
@@ -15,6 +14,8 @@ public sealed class CompagoModule : IModuleContextAware
     private const string ScrewCommand = CompagoIdentity.Domain + ".fastener.screw";
     private const string WasherCommand = CompagoIdentity.Domain + ".fastener.washer";
     private const string BearingCommand = CompagoIdentity.Domain + ".bearing.generate";
+    private const string AluminumProfileCommand = CompagoIdentity.Domain + ".profile.aluminum";
+    private const string RenderCommand = CompagoIdentity.Domain + ".render.views";
 
     public void Attach(IModuleContext context)
     {
@@ -100,6 +101,35 @@ public sealed class CompagoModule : IModuleContextAware
         };
         var key = KeyPinCommand("key", "键", "parallel_a", "8x7", "40", context.Environment);
         var pin = KeyPinCommand("pin", "销", "cylindrical", "6", "30", context.Environment);
+        var aluminum = new CommandDescriptor
+        {
+            Name = AluminumProfileCommand,
+            CommandClass = "profile",
+            Summary = "按国标或欧标商品系列的 4040 截面和下料长度生成工业铝型材 STEP",
+            Example = AluminumProfileCommand + " section=" + AluminumProfileSpecs.GbSection + " length_mm=300",
+            Parameters =
+            [
+                new() { Name = "section", Required = true, AllowedValues = AluminumProfileSpecs.Sections(),
+                    Description = "gb_4040 国标系列 TXCQ-4040；eu_j4040ge 欧标系列 TXCL-J4040GE" },
+                new() { Name = "length_mm", Type = ParamType.Double, Required = true,
+                    Description = "沿 +Z 的垂直下料长度，单位 mm，50–6000" },
+            ],
+            Handler = input => ExportAluminumProfileAsync(input, context.Environment),
+        };
+        var render = new CommandDescriptor
+        {
+            Name = RenderCommand,
+            CommandClass = "render",
+            Summary = "把 STEP 零件或装配体渲染为带毫米刻度和尺寸的四视图 PNG",
+            Example = RenderCommand + " step_path=\"C:/models/part.step\"",
+            Parameters =
+            [
+                new() { Name = "step_path", Required = true, Description = "已有 .step 或 .stp 文件的绝对路径" },
+                new() { Name = "hidden_lines", Type = ParamType.Bool, Default = "true",
+                    Description = "在三视图显示灰色虚线表示遮挡边，默认 true" },
+            ],
+            Handler = input => RenderViewsAsync(input, context.Environment),
+        };
         context.RegisterCommands(registrar =>
         {
             registrar.Register(twinBearing);
@@ -109,11 +139,14 @@ public sealed class CompagoModule : IModuleContextAware
             registrar.Register(bearing);
             registrar.Register(key);
             registrar.Register(pin);
+            registrar.Register(aluminum);
+            registrar.Register(render);
             CompagoPage.Register(registrar,
                 [new("双列轴承座", "轴承座", twinBearing, "STEP AP242"), new("螺母", "紧固件", hexNut, "STEP AP242"),
                     new("螺钉", "紧固件", screw, "STEP AP242"), new("垫圈", "紧固件", washer, "STEP AP242"),
                     new("轴承", "轴承", bearing, "STEP AP242"), new("键", "紧固件", key, "STEP AP242"),
-                    new("销", "紧固件", pin, "STEP AP242")]);
+                    new("销", "紧固件", pin, "STEP AP242"), new("铝型材", "型材", aluminum, "STEP AP242"),
+                    new("三视图和等轴测", "渲染", render, "PNG 合图及四张单图")]);
         });
     }
 
@@ -153,6 +186,27 @@ public sealed class CompagoModule : IModuleContextAware
                         CommandResult.Ok($"已回读验证 {spec.Name}\n{destination}", new { step_path = destination, specification }));
             }
         };
+    }
+
+    private static Task<CommandResult> ExportAluminumProfileAsync(CommandContext input, IModuleEnvironment environment)
+    {
+        var length = input.GetDouble("length_mm");
+        AluminumProfileSpecs.Section section;
+        try
+        {
+            section = AluminumProfileSpecs.Resolve(input.RequireString("section"), length);
+        }
+        catch (ArgumentException error)
+        {
+            return Task.FromResult(CommandResult.Fail(error.Message));
+        }
+
+        var lengthToken = AluminumProfileSpecs.LengthToken(length);
+        return ExportAsync(input, environment, $"aluminum-{section.Id}-{lengthToken}",
+            ["--build-aluminum-profile-report", section.Id, lengthToken],
+            "正在生成铝型材并回读 STEP 截面。", (destination, specification) =>
+                CommandResult.Ok($"已回读验证 {section.Model} 铝型材 {lengthToken} mm\n{destination}",
+                    new { step_path = destination, specification }));
     }
 
     private static async Task<CommandResult> ExportTwinBearingAsync(CommandContext input, IModuleEnvironment environment)
@@ -256,13 +310,46 @@ public sealed class CompagoModule : IModuleContextAware
                 new { step_path = destination, specification }));
     }
 
+    private static async Task<CommandResult> RenderViewsAsync(CommandContext input, IModuleEnvironment environment)
+    {
+        var engineDirectory = Path.Combine(environment.PackageDirectory, "engine");
+        var hidden = input.GetBool("hidden_lines", true);
+        var root = Path.Combine(environment.DataDirectory, "renderings");
+        var id = Guid.NewGuid().ToString("N");
+        var staging = Path.Combine(root, "." + id);
+        var destination = Path.Combine(root, id);
+        try
+        {
+            var path = RenderViews.ResolveStep(input.RequireString("step_path"));
+            if (!EngineWorker.Available(engineDirectory))
+                return CommandResult.Fail("Compago 候选包缺少 OCCT 渲染运行时。");
+            input.Progress?.Report("正在生成主视、俯视、右视和等轴测图。");
+            var (exitCode, error) = await EngineWorker.RunAsync(engineDirectory,
+                [RenderViews.Command, path, staging, hidden.ToString()], input.Cancellation);
+            if (exitCode != 0)
+                return CommandResult.Fail($"Compago 渲染失败（退出码 {exitCode}）：{error}");
+            var report = await RenderViews.ReadReportAsync(staging, input.Cancellation);
+            input.Cancellation.ThrowIfCancellationRequested();
+            Directory.Move(staging, destination);
+            return CommandResult.Ok($"已渲染四个视图\n{Path.Combine(destination, RenderViews.Sheet)}",
+                RenderViews.Result(destination, hidden, report));
+        }
+        catch (Exception error) when (error is IOException or ArgumentException or UnauthorizedAccessException or Win32Exception or JsonException)
+        {
+            return CommandResult.Fail($"Compago 渲染失败：{error.Message}");
+        }
+        finally
+        {
+            RenderViews.DeleteStaged(staging);
+        }
+    }
+
     private static async Task<CommandResult> ExportAsync(CommandContext input, IModuleEnvironment environment,
         string stem, string[] arguments, string progress,
         Func<string, JsonElement, CommandResult> resultFactory)
     {
         var engineDirectory = Path.Combine(environment.PackageDirectory, "engine");
-        var engine = Path.Combine(engineDirectory, "Compago.Engine.dll");
-        if (!File.Exists(engine) || !File.Exists(Path.Combine(engineDirectory, "compago_occt.dll")))
+        if (!EngineWorker.Available(engineDirectory))
             return CommandResult.Fail("Compago 候选包缺少 OCCT 生成器运行时。");
 
         var exportDirectory = Path.Combine(environment.DataDirectory, "exports");
@@ -273,42 +360,12 @@ public sealed class CompagoModule : IModuleContextAware
         try
         {
             Directory.CreateDirectory(exportDirectory);
-            var start = new ProcessStartInfo(Path.Combine(Environment.GetFolderPath(
-                Environment.SpecialFolder.ProgramFiles), "dotnet", "dotnet.exe"))
-            {
-                WorkingDirectory = engineDirectory,
-                UseShellExecute = false,
-                CreateNoWindow = true,
-                RedirectStandardOutput = true,
-                RedirectStandardError = true,
-                StandardErrorEncoding = System.Text.Encoding.UTF8,
-            };
-            start.Environment["PATH"] = engineDirectory + Path.PathSeparator
-                + Environment.GetEnvironmentVariable("PATH");
-            foreach (var arg in arguments.Prepend(engine).Append(stagedStep).Append(stagedReport))
-                start.ArgumentList.Add(arg);
-
             input.Cancellation.ThrowIfCancellationRequested();
             input.Progress?.Report(progress);
-            using var worker = Process.Start(start) ?? throw new InvalidOperationException("无法启动 Compago 生成器。");
-            var log = worker.StandardOutput.ReadToEndAsync();
-            var errors = worker.StandardError.ReadToEndAsync();
-            try
-            {
-                await worker.WaitForExitAsync(input.Cancellation);
-            }
-            catch (OperationCanceledException)
-            {
-                try { worker.Kill(entireProcessTree: true); }
-                catch (InvalidOperationException) when (worker.HasExited) { }
-                await worker.WaitForExitAsync();
-                await Task.WhenAll(log, errors);
-                throw;
-            }
-
-            await Task.WhenAll(log, errors);
-            if (worker.ExitCode != 0)
-                return CommandResult.Fail($"Compago 生成或回读失败（退出码 {worker.ExitCode}）：{errors.Result.Trim()}");
+            var (exitCode, error) = await EngineWorker.RunAsync(engineDirectory,
+                arguments.Append(stagedStep).Append(stagedReport), input.Cancellation);
+            if (exitCode != 0)
+                return CommandResult.Fail($"Compago 生成或回读失败（退出码 {exitCode}）：{error}");
 
             using var report = JsonDocument.Parse(await File.ReadAllTextAsync(stagedReport, input.Cancellation));
             var reply = resultFactory(destination, report.RootElement.Clone());

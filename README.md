@@ -63,6 +63,23 @@ compago.fastener.pin type=cylindrical size=6 length=30
 
 两条指令覆盖 SOLIDWORKS 2025 GB 库「键和销」的十个目录。矩形外花键按齿数×小径×大径×齿宽选截面，再选齿长。半月形键和切向键由规格确定全部尺寸。型式、标准版本、长度基准及几何简化见[键销规格约定](b-Office/现行约定.md#键与销离散规格)，样件按型式列在[STEP 回读索引](b-Samples/KeyPinFamilies/README.md)。
 
+## 从 Vulcan 生成铝型材
+
+```text
+compago.profile.aluminum section=gb_4040 length_mm=300
+compago.profile.aluminum section=eu_j4040ge length_mm=300
+```
+
+`section` 选定 4040 的商品截面，`length_mm` 决定垂直下料长度。两种截面均生成单实体 STEP AP242 并回读四个槽喉、中心孔和截面积。[截面对照与标准依据](b-Office/现行约定.md#工业铝型材截面)
+
+## 渲染标件三视图和轴测图
+
+```text
+compago.render.views step_path="C:/models/part.step"
+```
+
+接受 Compago 导出的 STEP，也可传入其他 CAD 导出的 STEP。四视图自动标出毫米坐标刻度和外包尺寸，回执同时提供数值。支持视觉的 AI 客户端可接入本地 MCP 工具 `compago_render_views`，直接接收合图。[刻度、尺寸、MCP 配置和验证](b-Office/现行约定.md#标件四视图渲染)
+
 ## 项目入口
 
 | 入口 | 内容 |

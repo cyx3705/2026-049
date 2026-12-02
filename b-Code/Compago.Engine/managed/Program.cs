@@ -3,10 +3,23 @@ using System.Text.Json;
 using Compago;
 
 CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+Console.InputEncoding = System.Text.Encoding.UTF8;
 Console.OutputEncoding = System.Text.Encoding.UTF8;
 
 try
 {
+    if (args is ["--render-mcp"])
+    {
+        await RenderMcp.RunAsync(Console.In, Console.Out);
+        return 0;
+    }
+
+    if (args is [RenderViews.Command, var modelPath, var imagesDirectory, var renderHiddenLines])
+    {
+        StandardViewRenderer.Render(modelPath, imagesDirectory, bool.Parse(renderHiddenLines));
+        return 0;
+    }
+
     if (args is ["--verify", var directory])
     {
         Directory.CreateDirectory(directory);
@@ -86,12 +99,24 @@ try
         return 0;
     }
 
+    if (args is ["--build-aluminum-profile-report", var profileSection, var profileLength, var profileStep, var profileReport])
+    {
+        var lengthMm = Parse(profileLength);
+        var section = AluminumProfileSpecs.Resolve(profileSection, lengthMm);
+        var report = AluminumProfile.WriteVerifiedStep(section, lengthMm, profileStep);
+        File.WriteAllText(profileReport, JsonSerializer.Serialize(report));
+        return 0;
+    }
+
     Console.Error.WriteLine("       Compago --build-key-pin-report <key|pin> <type> <size> <length|-> <path.step> <report.json>");
     Console.Error.WriteLine("Usage: Compago --verify <directory>");
+    Console.Error.WriteLine("       Compago --render-step <model.step> <new-output-directory> <true|false>");
+    Console.Error.WriteLine("       Compago --render-mcp");
     Console.Error.WriteLine("       Compago --build <shaft-diameter-mm> <bearing-spacing-mm> <path.step>");
     Console.Error.WriteLine("       Compago --build-screw-report <size> <length-mm> <head> <path.step> <report.json>");
     Console.Error.WriteLine("       Compago --build-washer-report <size> <type> <path.step> <report.json>");
     Console.Error.WriteLine("       Compago --build-bearing-family-report <type> <size> <closure> <path.step> <report.json>");
+    Console.Error.WriteLine("       Compago --build-aluminum-profile-report <section> <length-mm> <path.step> <report.json>");
     return 2;
 }
 catch (Exception error)

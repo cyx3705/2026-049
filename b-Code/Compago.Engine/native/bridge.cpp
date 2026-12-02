@@ -1,3 +1,4 @@
+#include <BRepAdaptor_Curve.hxx>
 #include <BRepAdaptor_Surface.hxx>
 #include <BRepAlgoAPI_Cut.hxx>
 #include <BRepAlgoAPI_Common.hxx>
@@ -18,6 +19,7 @@
 #include <BRepCheck_Analyzer.hxx>
 #include <BRepClass3d_SolidClassifier.hxx>
 #include <BRepGProp.hxx>
+#include <BRepLib.hxx>
 #include <BRepOffsetAPI_ThruSections.hxx>
 #include <BRepPrimAPI_MakeBox.hxx>
 #include <BRepPrimAPI_MakeCylinder.hxx>
@@ -26,11 +28,17 @@
 #include <BRepPrimAPI_MakeRevol.hxx>
 #include <BRepPrimAPI_MakeSphere.hxx>
 #include <BRepPrimAPI_MakeTorus.hxx>
+#include <BRep_Tool.hxx>
 #include <Bnd_Box.hxx>
 #include <DESTEP_Parameters.hxx>
+#include <GCPnts_QuasiUniformDeflection.hxx>
 #include <GProp_GProps.hxx>
+#include <HLRAlgo_Projector.hxx>
+#include <HLRBRep_Algo.hxx>
+#include <HLRBRep_HLRToShape.hxx>
 #include <STEPCAFControl_Reader.hxx>
 #include <STEPCAFControl_Writer.hxx>
+#include <STEPControl_Reader.hxx>
 #include <Standard_Failure.hxx>
 #include <TCollection_AsciiString.hxx>
 #include <TCollection_ExtendedString.hxx>
@@ -46,6 +54,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <filesystem>
+#include <fstream>
 #include <limits>
 #include <map>
 #include <stdexcept>
@@ -110,6 +120,38 @@ struct StepTree {
     std::map<std::string, int> definitions;
 };
 
+struct ProjectedLines {
+    std::vector<int> runs;
+    std::vector<double> coordinates;
+};
+
+void collectProjection(const TopoDS_Shape& outline, double tolerance, bool hidden, ProjectedLines& result)
+{
+    if (outline.IsNull()) return;
+    BRepLib::BuildCurves3d(outline);
+    for (TopExp_Explorer edges(outline, TopAbs_EDGE); edges.More(); edges.Next()) {
+        const auto edge = TopoDS::Edge(edges.Current());
+        if (BRep_Tool::Degenerated(edge)) continue;
+        BRepAdaptor_Curve curve(edge);
+        const bool straight = curve.GetType() == GeomAbs_Line;
+        GCPnts_QuasiUniformDeflection sampled;
+        if (!straight) sampled.Initialize(curve, tolerance, GeomAbs_C0);
+        const bool sampledCurve = !straight && sampled.IsDone() && sampled.NbPoints() >= 2;
+        const int count = straight ? 2 : (sampledCurve ? sampled.NbPoints() : 65);
+        require(result.coordinates.size() + 2ull * count <= 4000000, "STEP projection exceeds 2000000 points");
+        const double first = curve.FirstParameter();
+        const double last = curve.LastParameter();
+        for (int index = 0; index < count; ++index) {
+            const auto point = sampledCurve ? sampled.Value(index + 1) :
+                curve.Value(first + (last - first) * index / (count - 1));
+            require(std::isfinite(point.X()) && std::isfinite(point.Y()), "Non-finite STEP projection");
+            result.coordinates.push_back(point.X());
+            result.coordinates.push_back(point.Y());
+        }
+        result.runs.push_back(hidden ? -count : count);
+    }
+}
+
 void visit(StepTree& tree, const Handle(XCAFDoc_ShapeTool)& tool, const TDF_Label& definition,
            const gp_Trsf& world, int parent)
 {
@@ -151,6 +193,72 @@ COMPAGO_API const char* compago_error() noexcept { return errorText.c_str(); }
 COMPAGO_API void compago_shape_free(TopoDS_Shape* shape) noexcept { delete shape; }
 COMPAGO_API void compago_doc_free(Document* doc) noexcept { delete doc; }
 COMPAGO_API void compago_tree_free(StepTree* tree) noexcept { delete tree; }
+
+COMPAGO_API TopoDS_Shape* compago_read_render_shape(const char* path) noexcept
+{
+    return checked<TopoDS_Shape*>(nullptr, [&] {
+        // Stream paths use the filesystem's native encoding on Windows.
+        std::ifstream input(std::filesystem::u8path(path), std::ios::binary);
+        require(input.is_open(), "Unable to open the STEP file");
+        STEPControl_Reader reader;
+        require(reader.ReadStream("render.step", input) == IFSelect_RetDone, "Unable to read STEP geometry");
+        reader.SetSystemLengthUnit(1.0); // Millimetres per OCCT unit, regardless of the file's declared unit.
+        require(reader.TransferRoots() > 0, "Unable to import STEP geometry");
+        return ownedShape(reader.OneShape());
+    });
+}
+
+COMPAGO_API int compago_render_bounds(const TopoDS_Shape* shape, double* minX, double* minY, double* minZ,
+                                     double* maxX, double* maxY, double* maxZ) noexcept
+{
+    return checked(-1, [&] {
+        Bnd_Box bounds;
+        BRepBndLib::AddOptimal(*shape, bounds, false, false);
+        require(!bounds.IsVoid() && !bounds.IsOpen(), "STEP geometry has no finite bounds");
+        bounds.Get(*minX, *minY, *minZ, *maxX, *maxY, *maxZ);
+        return 0;
+    });
+}
+
+COMPAGO_API ProjectedLines* compago_project_lines(const TopoDS_Shape* shape, double nx, double ny, double nz,
+                                                 double ux, double uy, double uz, int hidden) noexcept
+{
+    return checked<ProjectedLines*>(nullptr, [&] {
+        Bnd_Box bounds;
+        BRepBndLib::AddOptimal(*shape, bounds, false, false);
+        require(!bounds.IsVoid() && !bounds.IsOpen(), "STEP geometry has no finite bounds");
+        const gp_Pnt low = bounds.CornerMin();
+        const gp_Pnt high = bounds.CornerMax();
+        const double diagonal = low.Distance(high);
+        require(std::isfinite(diagonal) && diagonal > 0, "STEP geometry has no finite extent");
+        const gp_Pnt center((low.XYZ() + high.XYZ()) * 0.5);
+
+        Handle(HLRBRep_Algo) algorithm = new HLRBRep_Algo();
+        algorithm->Add(*shape);
+        algorithm->Projector(HLRAlgo_Projector(gp_Ax2(center, gp_Dir(nx, ny, nz), gp_Dir(ux, uy, uz))));
+        algorithm->Update();
+        algorithm->Hide();
+        HLRBRep_HLRToShape drawing(algorithm);
+        ProjectedLines result;
+        const double tolerance = diagonal / 4000;
+        if (hidden) {
+            collectProjection(drawing.HCompound(), tolerance, true, result);
+            collectProjection(drawing.OutLineHCompound(), tolerance, true, result);
+        }
+        collectProjection(drawing.VCompound(), tolerance, false, result);
+        collectProjection(drawing.OutLineVCompound(), tolerance, false, result);
+        return new ProjectedLines(std::move(result));
+    });
+}
+
+COMPAGO_API void compago_projection_free(ProjectedLines* lines) noexcept { delete lines; }
+
+COMPAGO_API int compago_projection_data(const ProjectedLines* lines, const int** runs, const double** points) noexcept
+{
+    *runs = lines->runs.data();
+    *points = lines->coordinates.data();
+    return static_cast<int>(lines->runs.size());
+}
 
 COMPAGO_API int compago_bounds_xy(const TopoDS_Shape* shape, double* x, double* y) noexcept
 {
@@ -408,6 +516,15 @@ COMPAGO_API TopoDS_Shape* compago_fuse(const TopoDS_Shape* a, const TopoDS_Shape
     return checked<TopoDS_Shape*>(nullptr, [&] {
         BRepAlgoAPI_Fuse operation(*a, *b);
         require(operation.IsDone() && !operation.HasErrors(), "OCCT fuse failed");
+        return ownedShape(operation.Shape());
+    });
+}
+
+COMPAGO_API TopoDS_Shape* compago_unify_faces(const TopoDS_Shape* shape) noexcept
+{
+    return checked<TopoDS_Shape*>(nullptr, [&] {
+        ShapeUpgrade_UnifySameDomain operation(*shape, true, true, false);
+        operation.Build();
         return ownedShape(operation.Shape());
     });
 }
