@@ -93,6 +93,8 @@ try
                 => DoubleRowBearing.WriteVerifiedStep(specification, bearingStep),
             BearingSpecs.ThrustCylindricalRoller or BearingSpecs.ThrustNeedleRoller or BearingSpecs.ThrustSphericalRoller
                 => ThrustRollerBearing.WriteVerifiedStep(specification, bearingStep),
+            BearingSpecs.NeedleRollerRna or BearingSpecs.NeedleRollerHk or BearingSpecs.NeedleRollerK
+                => RadialNeedleBearing.WriteVerifiedStep(specification, bearingStep),
             _ => CatalogBearing.WriteVerifiedStep(specification, bearingStep),
         };
         File.WriteAllText(bearingReport, JsonSerializer.Serialize(report));

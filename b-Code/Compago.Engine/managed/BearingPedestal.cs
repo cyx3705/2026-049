@@ -72,6 +72,12 @@ internal sealed class Geometry : IDisposable
         fixed (double* points = section)
             return Own(Native.RevolveProfile(points, section.Length));
     }
+    internal unsafe Shape RevolveMeridian(ReadOnlySpan<double> segments)
+    {
+        fixed (double* points = segments)
+            return Own(Native.RevolveMeridian(points, segments.Length / 5));
+    }
+
     internal Shape HelicalRing(double innerRadius, double outerRadius, double thickness, double rise, double gapRadians) =>
         Own(Native.HelicalRing(innerRadius, outerRadius, thickness, rise, gapRadians));
     internal Shape HexPrism(double acrossFlats, double height, double z = 0) => Own(Native.HexPrism(acrossFlats, height, z));

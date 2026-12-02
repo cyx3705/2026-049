@@ -21,6 +21,9 @@ compago.bearing.generate type=cylindrical_roller size=25x52x15 closure=open
 compago.bearing.generate type=tapered_roller size=25x52x16.25 closure=open
 compago.bearing.generate type=thrust_ball size=25x42x11 closure=open
 compago.bearing.generate type=needle_roller size=25x42x17 closure=open
+compago.bearing.generate type=needle_roller_rna size=25x37x17 closure=open
+compago.bearing.generate type=needle_roller_hk size=25x32x12 closure=open
+compago.bearing.generate type=needle_roller_k size=25x30x17 closure=open
 compago.bearing.generate type=self_aligning_ball size=25x52x15 closure=open
 compago.bearing.generate type=spherical_roller size=25x52x18 closure=open
 compago.bearing.generate type=double_row_angular_contact_ball size=25x52x20.6 closure=open
@@ -121,6 +124,7 @@ compago.render.views step_path="C:/models/part.step"
 | [垫圈 STEP 样件](b-Samples/WasherFamilies/README.md) | M6 和 M10 的平垫、大平垫和开口弹垫 |
 | [轴承 STEP 样件](b-Samples/BearingFamilies/README.md) | 6205、7205 和 NU 205 同尺寸截面对照，以及其他深沟球样件 |
 | [圆锥滚子、推力球和滚针 STEP 样件](b-Samples/BearingTaperThrustNeedle/README.md) | 30205、51105 和 NA 4905，各为 25 mm 孔径 |
+| [向心滚针轴承 STEP 样件](b-Samples/BearingRadialNeedle/README.md) | RNA、HK、K 以 25 mm 滚针内切圆和 NA 4904 对照剖切 |
 | [调心球、调心滚子和双列角接触球 STEP 样件](b-Samples/BearingDoubleRow/README.md) | 1205 ETN9、22205 E 和 3205 A 的同孔径剖切对照 |
 | [三种推力滚子轴承 STEP 样件](b-Samples/BearingThrustRollers/README.md) | 81105 TN、AXK 2542 配双 AS 和 29412 E 的剖切对照 |
 | [双列向心球及 NN、NNU STEP 样件](b-Samples/BearingDoubleRowRadial/README.md) | 4205 ATN9、NN4920、NNU4920 与挡边剖切对照 |

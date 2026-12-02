@@ -137,6 +137,9 @@ static async Task TestHostLoadsPackage()
         await ExpectRejection(archive, "compago.bearing.generate type=tapered_roller size=25x52x15 closure=open", "25x52x16.25");
         await ExpectRejection(archive, "compago.bearing.generate type=thrust_ball size=25x42x17 closure=open", "25x42x11");
         await ExpectRejection(archive, "compago.bearing.generate type=needle_roller size=25x42x17 closure=seal", "可选 open");
+        await ExpectRejection(archive, "compago.bearing.generate type=needle_roller_rna size=20x37x17 closure=open", "25x37x17");
+        await ExpectRejection(archive, "compago.bearing.generate type=needle_roller_hk size=25x37x17 closure=open", "25x32x12");
+        await ExpectRejection(archive, "compago.bearing.generate type=needle_roller_k size=25x30x17 closure=seal", "可选 open");
         await ExpectRejection(archive, "compago.bearing.generate type=deep_groove_ball size=25x52x16 closure=open", "25x52x15");
         await ExpectRejection(archive, "compago.bearing.generate type=deep_groove_ball size=25x52x15 closure=single", "shield");
         await ExpectRejection(archive, "compago.bearing.generate type=angular_contact_ball size=25x52x15 closure=shield", "可选 open");

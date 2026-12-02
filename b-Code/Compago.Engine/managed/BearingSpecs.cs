@@ -8,6 +8,9 @@ internal static class BearingSpecs
     internal const string TaperedRoller = "tapered_roller";
     internal const string ThrustBall = "thrust_ball";
     internal const string NeedleRoller = "needle_roller";
+    internal const string NeedleRollerRna = "needle_roller_rna";
+    internal const string NeedleRollerHk = "needle_roller_hk";
+    internal const string NeedleRollerK = "needle_roller_k";
     internal const string SelfAligningBall = "self_aligning_ball";
     internal const string SphericalRoller = "spherical_roller";
     internal const string DoubleRowAngularContactBall = "double_row_angular_contact_ball";
@@ -149,6 +152,36 @@ internal static class BearingSpecs
         new("NA 4906", 30, 47, 17, 0.3, 29, 3, SkfNeedle, Needle: new(35, 12)),
     ];
 
+    // RNA uses Fw rather than a ring bore. The three SKF RNA 49 envelopes and reference rollers.
+    private static readonly SizeRow[] RnaSizes =
+    [
+        RadialNeedle("RNA 4903", 22, 30, 13, 0.3, 24, 2.5, 9.2, SkfRna),
+        RadialNeedle("RNA 4904", 25, 37, 17, 0.3, 25, 3, 12, SkfRna),
+        RadialNeedle("RNA 4905", 30, 42, 17, 0.3, 29, 3, 12, SkfRna),
+    ];
+
+    private static readonly SizeRow[] HkSizes =
+    [
+        RadialNeedle("HK 2012", 20, 26, 12, 0, 24, 2.25, 9.2, SkfHk),
+        RadialNeedle("HK 2512", 25, 32, 12, 0, 26, 2.7, 9.2, SkfHk),
+        RadialNeedle("HK 3012", 30, 37, 12, 0, 30, 2.7, 9.2, SkfHk),
+    ];
+
+    private static readonly SizeRow[] KSizes =
+    [
+        RadialNeedle("K 20X24X13", 20, 24, 13, 0, 26, 2, 10, SkfK),
+        RadialNeedle("K 25X30X17", 25, 30, 17, 0, 26, 2.5, 14, SkfK),
+        RadialNeedle("K 30X35X17", 30, 35, 17, 0, 30, 2.5, 14, SkfK),
+    ];
+
+    private const string SkfRna = "https://cdn.skfmediahub.skf.com/api/public/0901d196807026e8/pdf_preview_medium/0901d196807026e8_pdf_preview_medium.pdf#page=224";
+    private const string SkfHk = "https://cdn.skfmediahub.skf.com/api/public/0901d196807026e8/pdf_preview_medium/0901d196807026e8_pdf_preview_medium.pdf#page=209";
+    private const string SkfK = "https://www.skf.com/binaries/pub12/Images/0901d196803e7d9e-Catalogue---Needle-roller-bearings-06003-EN_tcm_12-271146.pdf#page=68";
+
+    private static SizeRow RadialNeedle(string designation, double fw, int outside, double width, double chamfer,
+        int count, double diameter, double length, string reference) =>
+        new(designation, fw, outside, width, chamfer, count, diameter, reference, Needle: new(fw, length));
+
     // SKF ISO 15 catalogue dimensions. The element count and diameter are per-row reference geometry.
     private static readonly SizeRow[] SelfAligningBallSizes =
     [
@@ -279,6 +312,9 @@ internal static class BearingSpecs
         new(TaperedRoller, "单列圆锥滚子轴承", "TaperedRollerBearing", "Timken", TaperedSizes, [Open]),
         new(ThrustBall, "单向推力球轴承", "ThrustBallBearing", "NSK", ThrustSizes, [Open]),
         new(NeedleRoller, "带内圈单列滚针轴承", "NeedleRollerBearing", "SKF", NeedleSizes, [Open]),
+        new(NeedleRollerRna, "RNA 无内圈滚针轴承", "RnaNeedleRollerBearing", "SKF", RnaSizes, [Open]),
+        new(NeedleRollerHk, "HK 冲压外圈滚针轴承", "HkNeedleRollerBearing", "SKF", HkSizes, [Open]),
+        new(NeedleRollerK, "K 向心滚针与保持架组件", "KNeedleRollerAndCage", "SKF", KSizes, [Open]),
         new(SelfAligningBall, "调心球轴承", "SelfAligningBallBearing", "SKF", SelfAligningBallSizes, [Open]),
         new(SphericalRoller, "调心滚子轴承", "SphericalRollerBearing", "SKF", SphericalRollerSizes, [Open]),
         new(DoubleRowAngularContactBall, "双列角接触球轴承", "DoubleRowAngularContactBallBearing", "SKF", DoubleAngularSizes, [Open]),

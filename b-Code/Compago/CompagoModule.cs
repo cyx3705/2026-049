@@ -91,9 +91,9 @@ public sealed class CompagoModule : IModuleContextAware
             Parameters =
             [
                 new() { Name = "type", Required = true, AllowedValues = BearingSpecs.Types(),
-                    Description = "deep_groove_ball 单列深沟球、angular_contact_ball 单列角接触球、cylindrical_roller NU 型圆柱滚子、tapered_roller 单列圆锥滚子、thrust_ball 单向推力球、needle_roller 带内圈单列滚针、self_aligning_ball 调心球、spherical_roller 调心滚子、double_row_angular_contact_ball 双列角接触球、thrust_cylindrical_roller 推力圆柱滚子、thrust_needle_roller 推力滚针（含两片 AS 垫圈）、thrust_spherical_roller 推力调心滚子、double_row_deep_groove_ball 双列向心球、cylindrical_roller_nn NN 双列圆柱滚子、cylindrical_roller_nnu NNU 双列圆柱滚子、flanged_miniature_ball 凸缘微型球、instrument_precision_ball 仪表球、instrument_precision_roller 仪表滚子、magneto_e / magneto_en 可分离外圈球轴承" },
+                    Description = "deep_groove_ball 单列深沟球、angular_contact_ball 单列角接触球、cylindrical_roller NU 型圆柱滚子、tapered_roller 单列圆锥滚子、thrust_ball 单向推力球、needle_roller 带内圈 NA、needle_roller_rna 无内圈 RNA、needle_roller_hk 冲压外圈 HK、needle_roller_k 无套圈 K、self_aligning_ball 调心球、spherical_roller 调心滚子、double_row_angular_contact_ball 双列角接触球、thrust_cylindrical_roller 推力圆柱滚子、thrust_needle_roller 推力滚针（含两片 AS 垫圈）、thrust_spherical_roller 推力调心滚子、double_row_deep_groove_ball 双列向心球、cylindrical_roller_nn NN 双列圆柱滚子、cylindrical_roller_nnu NNU 双列圆柱滚子、flanged_miniature_ball 凸缘微型球、instrument_precision_ball 仪表球、instrument_precision_roller 仪表滚子、magneto_e / magneto_en 可分离外圈球轴承" },
                 new() { Name = "size", Required = true, AllowedValues = BearingSpecs.Sizes(),
-                    Description = "目录安装尺寸选项，按孔径×主体外径×装配总宽或总高排列，单位 mm。凸缘外径按型号确定" },
+                    Description = "目录尺寸，单位 mm。通常为孔径×主体外径×总宽或总高。RNA/HK 用滚针内切圆 Fw×外圈外径 D×宽；K 用滚针内切圆 Fw×外切圆 Ew×宽。凸缘外径按型号确定" },
                 new() { Name = "closure", Required = true, AllowedValues = BearingSpecs.ClosureIds(),
                     Description = "open 开式；深沟球还可选 shield 双面金属防尘盖或 seal 双面橡胶密封圈" },
             ],
