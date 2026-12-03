@@ -148,6 +148,16 @@ compago.profile.bracket model=TPGK-4010-4040
 
 `model` 只接受目录中的完整厂家型号。生成 90° 外装压铸角码 STEP AP242，回执包含两腿安装尺寸、孔位和配套槽型，可把 `step_path` 交给四视图渲染器。[角码目录与图纸来源](b-Office/现行约定.md#型材角码)
 
+## 从 Vulcan 生成型材 T 型螺母
+
+```text
+compago.profile.t_nut type=gb series=30 thread_mm=5
+compago.profile.t_nut type=eu series=40 slot_mm=8 thread_mm=6
+compago.profile.t_nut type=eu series=40 slot_mm=10 thread_mm=8
+```
+
+选型参数分别是配套型材类别、型材系列、公称螺纹直径。同一类别和系列只有一种槽宽时可省略 `slot_mm`。回执包含 STEP、配套槽系、螺距及实测外包尺寸。[槽系与螺纹规格表](b-Office/现行约定.md#型材-t-型螺母)
+
 ## 渲染标件三视图和轴测图
 
 ```text

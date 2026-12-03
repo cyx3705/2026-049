@@ -16,6 +16,7 @@ public sealed class CompagoModule : IModuleContextAware
     private const string BearingCommand = CompagoIdentity.Domain + ".bearing.generate";
     private const string AluminumProfileCommand = CompagoIdentity.Domain + ".profile.aluminum";
     private const string ProfileBracketCommand = CompagoIdentity.Domain + ".profile.bracket";
+    private const string ProfileTNutCommand = CompagoIdentity.Domain + ".profile.t_nut";
     private const string RenderCommand = CompagoIdentity.Domain + ".render.views";
 
     public void Attach(IModuleContext context)
@@ -171,6 +172,25 @@ public sealed class CompagoModule : IModuleContextAware
             ],
             Handler = input => ExportProfileBracketAsync(input, context.Environment),
         };
+        var tNut = new CommandDescriptor
+        {
+            Name = ProfileTNutCommand,
+            CommandClass = "profile",
+            Summary = "按型材槽系和螺纹生成 T 型螺母 STEP",
+            Example = ProfileTNutCommand + " type=eu series=40 slot_mm=8 thread_mm=6",
+            Parameters =
+            [
+                new() { Name = "type", Required = true, AllowedValues = ProfileTNutSpecs.Types(),
+                    Description = "配套工业型材类别，gb 为国标系列，eu 为欧标系列" },
+                new() { Name = "series", Type = ParamType.Int, Required = true,
+                    Description = "型材系列编号，国标 30 或 40，欧标 20、30、40 或 45" },
+                new() { Name = "slot_mm", Type = ParamType.Int,
+                    Description = "目录公称槽宽，填写 6、8 或 10；欧标 40 系列必填" },
+                new() { Name = "thread_mm", Type = ParamType.Int, Required = true,
+                    Description = "公制粗牙公称直径（mm），如 6 表示 M6；随槽系查表" },
+            ],
+            Handler = input => ExportProfileTNutAsync(input, context.Environment),
+        };
         var render = new CommandDescriptor
         {
             Name = RenderCommand,
@@ -196,6 +216,7 @@ public sealed class CompagoModule : IModuleContextAware
             registrar.Register(pin);
             registrar.Register(aluminum);
             registrar.Register(bracket);
+            registrar.Register(tNut);
             registrar.Register(render);
             registrar.Register(seal);
             registrar.Register(oRing);
@@ -206,6 +227,7 @@ public sealed class CompagoModule : IModuleContextAware
                     new("轴承", "轴承", bearing, "STEP AP242"), new("键", "紧固件", key, "STEP AP242"),
                     new("销", "紧固件", pin, "STEP AP242"), new("铝型材", "型材", aluminum, "STEP AP242"),
                     new("角码", "型材", bracket, "STEP AP242"),
+                    new("T 型螺母", "型材", tNut, "STEP AP242"),
                     new("三视图和等轴测", "渲染", render, "PNG 合图及四张单图"),
                     new("往复运动密封圈", "密封件", seal, "STEP AP242"),
                     new("O 型圈", "密封件", oRing, "STEP AP242"),
@@ -371,6 +393,25 @@ public sealed class CompagoModule : IModuleContextAware
         return ExportAsync(input, environment, $"bracket-{model.Id}", ["--build-bracket-report", model.Id],
             "正在生成角码并回读 STEP 安装面与孔位。", (destination, specification) =>
                 CommandResult.Ok($"已回读验证 {model.Id} 角码\n{destination}", new { step_path = destination, specification }));
+    }
+
+    private static Task<CommandResult> ExportProfileTNutAsync(CommandContext input, IModuleEnvironment environment)
+    {
+        ProfileTNutSpecs.Model model;
+        try
+        {
+            model = ProfileTNutSpecs.Resolve(input.RequireString("type"), input.GetDouble("series"),
+                input.Has("slot_mm") ? input.GetDouble("slot_mm") : null, input.GetDouble("thread_mm"));
+        }
+        catch (ArgumentException error)
+        {
+            return Task.FromResult(CommandResult.Fail(error.Message));
+        }
+        return ExportAsync(input, environment, model.Id,
+            ["--build-profile-t-nut-report", model.Family.Type, model.Family.Series.ToString(CultureInfo.InvariantCulture),
+                model.Family.Slot.ToString(CultureInfo.InvariantCulture), model.Thread.ToString(CultureInfo.InvariantCulture)],
+            "正在生成型材 T 型螺母并回读 STEP。", (destination, specification) =>
+                CommandResult.Ok($"已回读验证 {model.SupplierModel ?? model.Id}\n{destination}", new { step_path = destination, specification }));
     }
 
     private static async Task<CommandResult> ExportTwinBearingAsync(CommandContext input, IModuleEnvironment environment)

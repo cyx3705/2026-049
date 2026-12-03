@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "type": "HistoryVulcan.Module",
   "name": "Compago",
-  "version": "0.1.27",
+  "version": "0.1.28",
   "description": "个人代码化零件与结构库",
   "artifact": "Compago.dll",
   "docs": "Compago.xml",

@@ -145,6 +145,14 @@ try
         return 0;
     }
 
+    if (args is ["--build-profile-t-nut-report", var profileNutType, var nutSeries, var nutSlot, var nutThread,
+        var profileNutStep, var profileNutReport])
+    {
+        var selection = ProfileTNutSpecs.Resolve(profileNutType, Parse(nutSeries), Parse(nutSlot), Parse(nutThread));
+        File.WriteAllText(profileNutReport, JsonSerializer.Serialize(ProfileTNut.WriteVerifiedStep(selection, profileNutStep)));
+        return 0;
+    }
+
     Console.Error.WriteLine("       Compago --build-key-pin-report <key|pin> <type> <size> <length|-> <path.step> <report.json>");
     Console.Error.WriteLine("Usage: Compago --verify <directory>");
     Console.Error.WriteLine("       Compago --render-step <model.step> <new-output-directory> <true|false>");
@@ -155,6 +163,7 @@ try
     Console.Error.WriteLine("       Compago --build-bearing-family-report <type> <size> <closure> <path.step> <report.json>");
     Console.Error.WriteLine("       Compago --build-aluminum-profile-report <section> <length-mm> <path.step> <report.json>");
     Console.Error.WriteLine("       Compago --build-bracket-report <model> <path.step> <report.json>");
+    Console.Error.WriteLine("       Compago --build-profile-t-nut-report <gb|eu> <series> <slot-mm> <thread-mm> <path.step> <report.json>");
     return 2;
 }
 catch (Exception error)
