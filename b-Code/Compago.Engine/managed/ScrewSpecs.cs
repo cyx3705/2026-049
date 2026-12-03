@@ -104,15 +104,20 @@ internal static class ScrewSpecs
 
     internal static Spec Resolve(string size, string length, string head)
     {
-        var family = Rows.Where(row => string.Equals(row.Head.Id, head, StringComparison.OrdinalIgnoreCase)).ToArray();
-        if (family.Length == 0)
-            throw new ArgumentException($"头型 {head} 未收录，可选 {string.Join("、", Heads())}。");
-        var row = family.FirstOrDefault(row => string.Equals(row.Size, size, StringComparison.OrdinalIgnoreCase))
-            ?? throw new ArgumentException($"{family[0].Head.Title}未收录 {size}，直径可选 {string.Join("、", family.Select(row => row.Size))}。");
+        var row = ResolveRow(size, head);
         if (!decimal.TryParse(length, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var l) || !row.Lengths.Contains(l))
             throw new ArgumentException($"{row.Head.Title} {row.Size} 的公称长度可选 "
                 + $"{string.Join("、", row.Lengths.Select(value => value.ToString(CultureInfo.InvariantCulture)))} mm。");
         return new(row, l);
+    }
+
+    internal static Row ResolveRow(string size, string head)
+    {
+        var family = Rows.Where(row => string.Equals(row.Head.Id, head, StringComparison.OrdinalIgnoreCase)).ToArray();
+        if (family.Length == 0)
+            throw new ArgumentException($"头型 {head} 未收录，可选 {string.Join("、", Heads())}。");
+        return family.FirstOrDefault(row => string.Equals(row.Size, size, StringComparison.OrdinalIgnoreCase))
+            ?? throw new ArgumentException($"{family[0].Head.Title}未收录 {size}，直径可选 {string.Join("、", family.Select(row => row.Size))}。");
     }
 
     private static Row Socket(Head head, double diameter, double pitch, double headDiameter, double height,

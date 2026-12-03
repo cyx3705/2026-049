@@ -7,7 +7,7 @@ internal static class ProfileBracket
     private const double Probe = 0.05;
     private const double Tolerance = 0.002;
 
-    internal static object WriteVerifiedStep(Model model, string path)
+    internal static object WriteVerifiedStep(Model model, string path, Mount? mount = null)
     {
         using var geometry = new Geometry();
         var left = -model.Width / 2;
@@ -21,13 +21,33 @@ internal static class ProfileBracket
         using var unified = new Shape(Native.UnifyFaces(shape));
         // Face the open side toward the renderer's front view. The mounting planes still meet at the origin.
         var oriented = geometry.Reorient(unified, 0, 0, 1, Math.PI);
-        using var document = new StepDocument();
-        Native.Check(Native.DefinePart(document, model.Id, oriented));
-        Native.Check(Native.Write(document, path));
+        var hardware = mount is null ? null : new ProfileBracketHardware(geometry, model, oriented, mount.Fasteners);
+        if (hardware is null)
+        {
+            using var document = new StepDocument();
+            Native.Check(Native.DefinePart(document, model.Id, oriented));
+            Native.Check(Native.Write(document, path));
+        }
+        else
+        {
+            BearingModel.WriteStep(hardware.Root, path);
+        }
 
         using var tree = new StepTree(path);
-        if (tree.ReadNodes() is not [{ IsAssembly: false } product] || product.Path != model.Id)
-            throw new InvalidOperationException("STEP 未保留单个角码产品及其型号。");
+        StepNode product;
+        object? hardwareReport = null;
+        if (hardware is null)
+        {
+            if (tree.ReadNodes() is not [{ IsAssembly: false } bracket] || bracket.Path != model.Id)
+                throw new InvalidOperationException("STEP 未保留单个角码产品及其型号。");
+            product = bracket;
+        }
+        else
+        {
+            var matched = Verification.MatchStep(hardware.Root, tree);
+            product = matched.Single(node => node.Path == $"{hardware.Root.Name}/{model.Id}");
+            hardwareReport = hardware.Verify(tree, matched);
+        }
         using var imported = tree.ShapeAt(product.Index);
         using var readback = new Shape(Native.Reorient(imported, 0, 0, 1, -Math.PI, 0, 0, 0));
         using var turned = new Shape(Native.Reorient(readback, 1, 0, 0, -Math.PI / 2, 0, 0, 0));
@@ -51,6 +71,7 @@ internal static class ProfileBracket
             model = model.Id, supplier = "JLCFA", material = "ADC12",
             drawing_reference = model.Catalog.Drawing,
             geometry = "nominal_reconstruction_from_drawing",
+            hardware = hardwareReport,
             mounting_interfaces = model.Catalog.Mounts.Select(mount => new
             {
                 series = mount.Series, nominal_slot_mm = mount.Slot, screw = mount.Screw,

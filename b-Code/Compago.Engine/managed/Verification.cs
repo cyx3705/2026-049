@@ -9,11 +9,13 @@ internal static class Verification
     private const double Tolerance = 1e-5;
     private const string Root = "BearingPedestal";
 
-    internal static List<StepNode> MatchStep(BearingModel model, StepTree tree)
+    internal static List<StepNode> MatchStep(BearingModel model, StepTree tree) => MatchStep(model.Root, tree);
+
+    internal static List<StepNode> MatchStep(Assembly root, StepTree tree)
     {
         var remaining = tree.ReadNodes();
         var expected = new List<(Definition Definition, string Path, Position World)>();
-        AddExpected(model.Root, "", default);
+        AddExpected(root, "", default);
         Require(remaining.Count == expected.Count, "STEP occurrence count changed.");
 
         var definitions = new Dictionary<Definition, int>();

@@ -2,10 +2,8 @@ namespace Compago;
 
 internal static class Screw
 {
-    internal static object WriteVerifiedStep(ScrewSpecs.Spec spec, string path)
+    internal static Shape Build(Geometry geometry, ScrewSpecs.Spec spec)
     {
-        using var geometry = new Geometry();
-        using var document = new StepDocument();
         var row = spec.Dimensions;
         var radius = row.Diameter / 2;
         var endChamfer = row.Pitch / 4;
@@ -17,6 +15,15 @@ internal static class Screw
             var socket = geometry.HexPrism(row.Flats, row.SocketDepth + 1, row.Height - row.SocketDepth);
             screw = geometry.Cut(screw, socket);
         }
+        return screw;
+    }
+
+    internal static object WriteVerifiedStep(ScrewSpecs.Spec spec, string path)
+    {
+        using var geometry = new Geometry();
+        using var document = new StepDocument();
+        var row = spec.Dimensions;
+        var screw = Build(geometry, spec);
         Native.Check(Native.DefinePart(document, spec.ProductName, screw));
         Native.Check(Native.Write(document, path));
 

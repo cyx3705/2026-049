@@ -17,6 +17,7 @@ public sealed class CompagoModule : IModuleContextAware
     private const string AluminumProfileCommand = CompagoIdentity.Domain + ".profile.aluminum";
     private const string ProfileBracketCommand = CompagoIdentity.Domain + ".profile.bracket";
     private const string ProfileTNutCommand = CompagoIdentity.Domain + ".profile.t_nut";
+    private const string LevelingFootCommand = CompagoIdentity.Domain + ".profile.leveling_foot";
     private const string RenderCommand = CompagoIdentity.Domain + ".render.views";
 
     public void Attach(IModuleContext context)
@@ -163,12 +164,14 @@ public sealed class CompagoModule : IModuleContextAware
         {
             Name = ProfileBracketCommand,
             CommandClass = "profile",
-            Summary = "按厂商目录型号生成 90° 外装压铸角码 STEP",
-            Example = ProfileBracketCommand + " model=TPFE-408-4040",
+            Summary = "按厂商目录型号生成 90° 外装压铸角码 STEP，可按槽系装配 T 型螺母和螺丝",
+            Example = ProfileBracketCommand + " model=TPFE-408-4040 hardware=eu",
             Parameters =
             [
                 new() { Name = "model", Required = true, AllowedValues = ProfileBracketSpecs.Models(),
                     Description = "完整厂商型号，型号固定了两腿安装尺寸、孔位及配套槽型" },
+                new() { Name = "hardware", AllowedValues = ProfileTNutSpecs.Types(),
+                    Description = "可选配套槽系，gb 国标、eu 欧标；每个安装孔配一颗螺丝和一个 T 型螺母。省略时生成单件角码" },
             ],
             Handler = input => ExportProfileBracketAsync(input, context.Environment),
         };
@@ -190,6 +193,23 @@ public sealed class CompagoModule : IModuleContextAware
                     Description = "公制粗牙公称直径（mm），如 6 表示 M6；随槽系查表" },
             ],
             Handler = input => ExportProfileTNutAsync(input, context.Environment),
+        };
+        var levelingFoot = new CommandDescriptor
+        {
+            Name = LevelingFootCommand,
+            CommandClass = "profile",
+            Summary = "按底盘和螺纹尺寸生成圆盘万向可调地脚 STEP 装配",
+            Example = LevelingFootCommand + " base_diameter_mm=60 thread_mm=12 thread_length_mm=68",
+            Parameters =
+            [
+                new() { Name = "base_diameter_mm", Type = ParamType.Int, Required = true,
+                    Description = "圆底盘公称直径（mm），可选 40、50、60" },
+                new() { Name = "thread_mm", Type = ParamType.Int, Required = true,
+                    Description = "公制粗牙公称直径（mm），可选 8、10、12、16" },
+                new() { Name = "thread_length_mm", Type = ParamType.Int, Required = true,
+                    Description = "螺纹段长度（mm）。M8 可选 43、68，M10 和 M12 可选 43、68、98，M16 可选 68、108、148、168" },
+            ],
+            Handler = input => ExportLevelingFootAsync(input, context.Environment),
         };
         var render = new CommandDescriptor
         {
@@ -217,6 +237,7 @@ public sealed class CompagoModule : IModuleContextAware
             registrar.Register(aluminum);
             registrar.Register(bracket);
             registrar.Register(tNut);
+            registrar.Register(levelingFoot);
             registrar.Register(render);
             registrar.Register(seal);
             registrar.Register(oRing);
@@ -228,6 +249,7 @@ public sealed class CompagoModule : IModuleContextAware
                     new("销", "紧固件", pin, "STEP AP242"), new("铝型材", "型材", aluminum, "STEP AP242"),
                     new("角码", "型材", bracket, "STEP AP242"),
                     new("T 型螺母", "型材", tNut, "STEP AP242"),
+                    new("地脚", "型材", levelingFoot, "STEP AP242"),
                     new("三视图和等轴测", "渲染", render, "PNG 合图及四张单图"),
                     new("往复运动密封圈", "密封件", seal, "STEP AP242"),
                     new("O 型圈", "密封件", oRing, "STEP AP242"),
@@ -390,9 +412,25 @@ public sealed class CompagoModule : IModuleContextAware
     private static Task<CommandResult> ExportProfileBracketAsync(CommandContext input, IModuleEnvironment environment)
     {
         var model = ProfileBracketSpecs.Resolve(input.RequireString("model"));
-        return ExportAsync(input, environment, $"bracket-{model.Id}", ["--build-bracket-report", model.Id],
-            "正在生成角码并回读 STEP 安装面与孔位。", (destination, specification) =>
-                CommandResult.Ok($"已回读验证 {model.Id} 角码\n{destination}", new { step_path = destination, specification }));
+        ProfileBracketSpecs.Mount? mount = null;
+        if (input.Has("hardware"))
+        {
+            try
+            {
+                mount = ProfileBracketSpecs.ResolveHardware(model, input.RequireString("hardware"));
+            }
+            catch (ArgumentException error)
+            {
+                return Task.FromResult(CommandResult.Fail(error.Message));
+            }
+        }
+
+        var type = mount?.Fasteners.Type;
+        var part = type is null ? "角码" : $"角码及 {type} 紧固件装配";
+        var stem = type is null ? $"bracket-{model.Id}" : $"bracket-{model.Id}-{type}";
+        string[] args = type is null ? ["--build-bracket-report", model.Id] : ["--build-bracket-kit-report", model.Id, type];
+        return ExportAsync(input, environment, stem, args, $"正在生成{part}并回读 STEP。", (destination, specification) =>
+            CommandResult.Ok($"已回读验证 {model.Id} {part}\n{destination}", new { step_path = destination, specification }));
     }
 
     private static Task<CommandResult> ExportProfileTNutAsync(CommandContext input, IModuleEnvironment environment)
@@ -412,6 +450,27 @@ public sealed class CompagoModule : IModuleContextAware
                 model.Family.Slot.ToString(CultureInfo.InvariantCulture), model.Thread.ToString(CultureInfo.InvariantCulture)],
             "正在生成型材 T 型螺母并回读 STEP。", (destination, specification) =>
                 CommandResult.Ok($"已回读验证 {model.SupplierModel ?? model.Id}\n{destination}", new { step_path = destination, specification }));
+    }
+
+    private static Task<CommandResult> ExportLevelingFootAsync(CommandContext input, IModuleEnvironment environment)
+    {
+        LevelingFootSpecs.Spec spec;
+        try
+        {
+            spec = LevelingFootSpecs.Resolve(input.GetDouble("base_diameter_mm"), input.GetDouble("thread_mm"),
+                input.GetDouble("thread_length_mm"));
+        }
+        catch (ArgumentException error)
+        {
+            return Task.FromResult(CommandResult.Fail(error.Message));
+        }
+
+        return ExportAsync(input, environment, spec.Id,
+            ["--build-leveling-foot-report", spec.Foot.Diameter.ToString(CultureInfo.InvariantCulture),
+                spec.Thread.ToString(CultureInfo.InvariantCulture), spec.Length.ToString(CultureInfo.InvariantCulture)],
+            "正在生成圆盘万向地脚并回读 STEP 装配。", (destination, specification) =>
+                CommandResult.Ok($"已回读验证 Φ{spec.Foot.Diameter} / M{spec.Thread}×{spec.Length} 地脚\n{destination}",
+                    new { step_path = destination, specification }));
     }
 
     private static async Task<CommandResult> ExportTwinBearingAsync(CommandContext input, IModuleEnvironment environment)

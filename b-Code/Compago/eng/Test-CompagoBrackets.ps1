@@ -26,6 +26,14 @@ $cases = @(
     ('TPGY-4510-4545', 43, 42, 42, 1, 0, 2),
     ('TPGY-4510-4590', 42, 88, 88, 2, 1, 1)
 )
+$fitCases = @{
+    TPDB = @{ eu = @(20, 6, 5, 'cap') }
+    TPPC = @{ gb = @(30, 6, 5, 'round') }
+    TPEA = @{ gb = @(30, 6, 5, 'round'); eu = @(30, 8, 6, 'cap') }
+    TPFE = @{ gb = @(40, 8, 6, 'cap'); eu = @(40, 8, 6, 'cap') }
+    TPGK = @{ eu = @(40, 10, 8, 'cap') }
+    TPGY = @{ eu = @(45, 10, 8, 'cap') }
+}
 
 function Invoke-Engine([string[]]$Arguments) {
     $log = & dotnet $engine @Arguments 2>&1
@@ -78,4 +86,49 @@ foreach ($case in $cases) {
         if (!(Test-Path -LiteralPath (Join-Path $stem $file) -PathType Leaf)) { throw "$model missing $file" }
     }
     Write-Host "PASS $model"
+
+    $fits = $fitCases[($model -split '-', 2)[0]]
+    if ($null -ne $report.hardware -or $fits.Count -ne $report.mounting_interfaces.Count) {
+        throw "$model bare export or mounting catalog changed"
+    }
+    foreach ($type in $fits.Keys) {
+        $series, $slot, $thread, $head = $fits[$type]
+        $kitStem = "$stem-$type"
+        Invoke-Engine @('--build-bracket-kit-report', $model, $type, "$kitStem.step", "$kitStem.json")
+        $kitReport = Get-Content -LiteralPath "$kitStem.json" -Raw | ConvertFrom-Json
+        $hardware = $kitReport.hardware
+        $quantity = 2 * $openings
+        if ($hardware.type -ne $type -or $hardware.series -ne $series -or $hardware.slot_mm -ne $slot -or
+            $hardware.nut.model -ne "t-nut-$type-$series-slot$slot-M$thread" -or $hardware.screw.head -ne $head -or
+            $hardware.screw.designation -ne "M${thread}x$($hardware.screw.length_mm)" -or
+            $hardware.nut.quantity -ne $quantity -or $hardware.screw.quantity -ne $quantity -or
+            $hardware.part_count -ne (2 * $quantity + 1) -or $hardware.interference_count -ne 0 -or
+            $hardware.nominal_engagement_mm -lt (4 * $hardware.screw.pitch_mm) -or
+            $hardware.mounting_positions.Count -ne $quantity) {
+            throw "$kitStem has unexpected hardware selection, assembly count or geometry"
+        }
+        foreach ($face in $reading.mounting_faces) {
+            $positions = @($hardware.mounting_positions | Where-Object face -eq $face.face)
+            if ($positions.Count -ne $openings) { throw "$kitStem has missing fasteners at $($face.face)" }
+            foreach ($opening in $face.openings) {
+                $pair = @($positions | Where-Object {
+                    $seat = $_.screw_head_seat_mm
+                    $axis = if ($face.face -eq 'foot') { -$seat.y } else { $seat.z }
+                    [Math]::Abs($axis - $opening.axis_center_mm) -lt 0.002 -and
+                        [Math]::Abs($seat.x - $opening.x_mm) -lt 0.002
+                })
+                if ($pair.Count -ne 1) { throw "$kitStem has an unpopulated mounting hole" }
+            }
+        }
+        if ($model -eq 'TPFE-408-4040') {
+            Assert-Near $hardware.screw.length_mm 12 "$kitStem screw length"
+            Invoke-Engine @('--render-step', "$kitStem.step", $kitStem, 'false')
+            $kitMeasurements = Get-Content -LiteralPath (Join-Path $kitStem 'measurements.json') -Raw | ConvertFrom-Json
+            $nutDepth = if ($type -eq 'gb') { 9 } else { 10 }
+            Assert-Near $kitMeasurements.bounds_mm.min.z (-$nutDepth) "$kitStem bottom nut extent"
+            Assert-Near $kitMeasurements.bounds_mm.max.y $nutDepth "$kitStem upright nut extent"
+            if (!(Test-Path -LiteralPath (Join-Path $kitStem 'views.png') -PathType Leaf)) { throw "$kitStem missing views.png" }
+        }
+        Write-Host "PASS $model hardware=$type"
+    }
 }

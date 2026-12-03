@@ -14,7 +14,7 @@
       "appshell-module"
     ],
     "status": "active",
-    "version": "0.1.28",
+    "version": "0.1.29",
     "branch": "main"
   },
   "paths": {
@@ -59,6 +59,7 @@
     "setup": null,
     "verifyBrackets": "pwsh -NoProfile -File ./b-Code/Compago/eng/Test-CompagoBrackets.ps1 -EngineDirectory <引擎目录> -OutputDirectory <新验证目录>",
     "verifyProfileTNuts": "pwsh -NoProfile -File ./b-Code/Compago/eng/Test-CompagoProfileTNuts.ps1 -EngineDirectory <引擎目录> -OutputDirectory <新验证目录>",
+    "verifyLevelingFeet": "pwsh -NoProfile -File ./b-Code/Compago/eng/Test-CompagoLevelingFeet.ps1 -EngineDirectory <引擎目录> -OutputDirectory <新验证目录>",
     "verifyDimensions": "dotnet run --project ./b-Code/Compago.Tests/Compago.Tests.csproj -c Release -p:NuGetAudit=false -- --dimensions-candidate <候选包路径>",
     "verifyRendering": "dotnet run --project ./b-Code/Compago.Tests/Compago.Tests.csproj -c Release -p:NuGetAudit=false -- --render-candidate <候选包路径> ./b-Samples/NutFamilies/M10x1.25-nylon.step",
     "verifyToolboxSpringWashers": "pwsh -NoProfile -File ./b-Code/Compago/eng/Test-CompagoToolboxSpringWashers.ps1 -EngineDirectory <引擎目录> -OutputDirectory <验证目录>",

@@ -143,10 +143,10 @@ compago.profile.aluminum section=eu_j4040ge length_mm=300
 
 ```text
 compago.profile.bracket model=TPFE-408-4040
-compago.profile.bracket model=TPGK-4010-4040
+compago.profile.bracket model=TPFE-408-4040 hardware=eu
 ```
 
-`model` 只接受目录中的完整厂家型号。生成 90° 外装压铸角码 STEP AP242，回执包含两腿安装尺寸、孔位和配套槽型，可把 `step_path` 交给四视图渲染器。[角码目录与图纸来源](b-Office/现行约定.md#型材角码)
+`model` 选择完整厂家型号。可选 `hardware=gb` 或 `hardware=eu`，按角码适用槽系为每个安装孔放置一颗螺丝和一个 T 型螺母，生成 STEP AP242 装配。省略 `hardware` 时生成单件角码。回执包含两腿安装尺寸、孔位和槽型，`step_path` 可交给四视图渲染器。[角码目录与图纸来源](b-Office/现行约定.md#型材角码)
 
 ## 从 Vulcan 生成型材 T 型螺母
 
@@ -157,6 +157,14 @@ compago.profile.t_nut type=eu series=40 slot_mm=10 thread_mm=8
 ```
 
 选型参数分别是配套型材类别、型材系列、公称螺纹直径。同一类别和系列只有一种槽宽时可省略 `slot_mm`。回执包含 STEP、配套槽系、螺距及实测外包尺寸。[槽系与螺纹规格表](b-Office/现行约定.md#型材-t-型螺母)
+
+## 从 Vulcan 生成型材地脚
+
+```text
+compago.profile.leveling_foot base_diameter_mm=60 thread_mm=12 thread_length_mm=68
+```
+
+输入底盘直径、公制螺纹直径和螺纹段长度，输出圆盘万向地脚 STEP AP242。装配含底盘、防滑垫、球头螺杆和锁紧螺母。实际安装端按端板或螺纹嵌件的螺纹选型。[地脚规格和图纸](b-Office/现行约定.md#型材地脚)
 
 ## 渲染标件三视图和轴测图
 

@@ -145,11 +145,26 @@ try
         return 0;
     }
 
+    if (args is ["--build-bracket-kit-report", var kitModel, var kitType, var kitStep, var kitReport])
+    {
+        var spec = ProfileBracketSpecs.Resolve(kitModel);
+        var mount = ProfileBracketSpecs.ResolveHardware(spec, kitType);
+        File.WriteAllText(kitReport, JsonSerializer.Serialize(ProfileBracket.WriteVerifiedStep(spec, kitStep, mount)));
+        return 0;
+    }
+
     if (args is ["--build-profile-t-nut-report", var profileNutType, var nutSeries, var nutSlot, var nutThread,
         var profileNutStep, var profileNutReport])
     {
         var selection = ProfileTNutSpecs.Resolve(profileNutType, Parse(nutSeries), Parse(nutSlot), Parse(nutThread));
         File.WriteAllText(profileNutReport, JsonSerializer.Serialize(ProfileTNut.WriteVerifiedStep(selection, profileNutStep)));
+        return 0;
+    }
+
+    if (args is ["--build-leveling-foot-report", var footDia, var footThread, var footLength, var footStep, var footReport])
+    {
+        var spec = LevelingFootSpecs.Resolve(Parse(footDia), Parse(footThread), Parse(footLength));
+        File.WriteAllText(footReport, JsonSerializer.Serialize(LevelingFoot.WriteVerifiedStep(spec, footStep)));
         return 0;
     }
 
@@ -163,7 +178,9 @@ try
     Console.Error.WriteLine("       Compago --build-bearing-family-report <type> <size> <closure> <path.step> <report.json>");
     Console.Error.WriteLine("       Compago --build-aluminum-profile-report <section> <length-mm> <path.step> <report.json>");
     Console.Error.WriteLine("       Compago --build-bracket-report <model> <path.step> <report.json>");
+    Console.Error.WriteLine("       Compago --build-bracket-kit-report <model> <gb|eu> <path.step> <report.json>");
     Console.Error.WriteLine("       Compago --build-profile-t-nut-report <gb|eu> <series> <slot-mm> <thread-mm> <path.step> <report.json>");
+    Console.Error.WriteLine("       Compago --build-leveling-foot-report <base-diameter-mm> <thread-mm> <thread-length-mm> <path.step> <report.json>");
     return 2;
 }
 catch (Exception error)

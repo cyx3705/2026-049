@@ -66,7 +66,7 @@ static async Task TestHostLoadsPackage()
             "宿主没有接上模块：" + string.Join("；", module.GetProperty("attachFailures").EnumerateArray().Select(item => item.GetString()))
             + "；诊断：" + string.Join("；", reply.GetProperty("diagnostics").EnumerateArray().Select(item => item.GetString())));
         Equal(CompagoIdentity.Name, module.GetProperty("name").GetString());
-        Equal(17, module.GetProperty("commandCount").GetInt32());
+        Equal(18, module.GetProperty("commandCount").GetInt32());
 
         var page = (await ReadPageProtocol(archive, "compago.ui.describe")).GetProperty("pages")[0];
         Equal(CompagoIdentity.Domain, page.GetProperty("id").GetString());
@@ -129,22 +129,30 @@ static async Task TestHostLoadsPackage()
         await ExpectRejection(archive, "compago.seal.o_ring series=G inner_mm=25 cross_section_mm=-2.65", "必须是有限正数");
         await ExpectRejection(archive, "compago.seal.o_ring series=G inner_mm=16 cross_section_mm=3.55", "G 系列未收录");
         var profiles = await ReadPageProtocol(archive, "compago.ui.data category=型材");
-        Equal(3, profiles.GetArrayLength());
+        Equal(4, profiles.GetArrayLength());
         Equal("铝型材", profiles[0].GetProperty("title").GetString());
         Equal("compago.profile.aluminum", profiles[0].GetProperty("command").GetString());
         Equal("section, length_mm", profiles[0].GetProperty("parameters").GetString());
         Equal("角码", profiles[1].GetProperty("title").GetString());
         Equal("compago.profile.bracket", profiles[1].GetProperty("command").GetString());
-        Equal("model", profiles[1].GetProperty("parameters").GetString());
+        Equal("model, hardware", profiles[1].GetProperty("parameters").GetString());
         Equal("T 型螺母", profiles[2].GetProperty("title").GetString());
         Equal("compago.profile.t_nut", profiles[2].GetProperty("command").GetString());
         Equal("type, series, slot_mm, thread_mm", profiles[2].GetProperty("parameters").GetString());
+        Equal("地脚", profiles[3].GetProperty("title").GetString());
+        Equal("compago.profile.leveling_foot", profiles[3].GetProperty("command").GetString());
+        Equal("base_diameter_mm, thread_mm, thread_length_mm", profiles[3].GetProperty("parameters").GetString());
+        await ExpectRejection(archive, "compago.profile.leveling_foot base_diameter_mm=45 thread_mm=10 thread_length_mm=68", "40、50、60");
+        await ExpectRejection(archive, "compago.profile.leveling_foot base_diameter_mm=60 thread_mm=14 thread_length_mm=68", "8、10、12、16");
+        await ExpectRejection(archive, "compago.profile.leveling_foot base_diameter_mm=40 thread_mm=8 thread_length_mm=98", "43、68");
         await ExpectRejection(archive, "compago.profile.t_nut type=eu series=40 thread_mm=6", "slot_mm=8");
         await ExpectRejection(archive, "compago.profile.t_nut type=gb series=20 thread_mm=4", "30、40");
         await ExpectRejection(archive, "compago.profile.t_nut type=gb series=40 slot_mm=10 thread_mm=6", "slot_mm 可选 8");
         await ExpectRejection(archive, "compago.profile.t_nut type=eu series=30 thread_mm=8", "thread_mm 可选 4、5、6");
         await ExpectRejection(archive, "compago.profile.bracket model=4040", "TPFE-408-4040");
         await ExpectRejection(archive, "compago.profile.bracket model=TPFE-408-4040 length_mm=38.5", "未知参数");
+        await ExpectRejection(archive, "compago.profile.bracket model=TPDB-206-2020 hardware=gb", "hardware 可选 eu");
+        await ExpectRejection(archive, "compago.profile.bracket model=TPFE-408-4040 hardware=true", "hardware");
         await ExpectRejection(archive, "compago.profile.aluminum section=4040 length_mm=300", "eu_j4040ge");
         await ExpectRejection(archive, "compago.profile.aluminum section=gb_4040 length_mm=0", "50–6000");
         await ExpectRejection(archive, "compago.profile.aluminum section=eu_j4040ge length_mm=6001", "50–6000");

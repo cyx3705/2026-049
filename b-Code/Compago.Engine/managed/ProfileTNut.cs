@@ -7,10 +7,9 @@ internal static class ProfileTNut
     private const double Probe = 0.05;
     private const double Tolerance = 0.002;
 
-    internal static object WriteVerifiedStep(Model model, string path)
+    internal static Shape Build(Geometry geometry, Model model)
     {
         var family = model.Family;
-        using var geometry = new Geometry();
         var baseStock = DiagonalCorners(geometry, family.Length, family.Width, family.CornerRadius, 0, family.BodyHeight);
         var half = family.Length / 2;
         var chamfer = family.EndChamfer;
@@ -24,7 +23,14 @@ internal static class ProfileTNut
             family.BodyHeight - 0.1, family.Height - family.BodyHeight + 0.1);
         var stock = geometry.Fuse(body, neck);
         var drill = geometry.Cylinder(model.Thread, -1, family.Height + 2);
-        using var solid = new Shape(Native.UnifyFaces(geometry.Cut(stock, drill)));
+        return geometry.UnifyFaces(geometry.Cut(stock, drill));
+    }
+
+    internal static object WriteVerifiedStep(Model model, string path)
+    {
+        var family = model.Family;
+        using var geometry = new Geometry();
+        var solid = Build(geometry, model);
         using var document = new StepDocument();
         Native.Check(Native.DefinePart(document, model.Id, solid));
         Native.Check(Native.Write(document, path));

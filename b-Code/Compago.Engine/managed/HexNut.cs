@@ -19,10 +19,7 @@ internal static class HexNut
             : null;
         if (insert is null)
         {
-            var stock = spec.Flange is { } flange
-                ? FlangedStock(geometry, acrossFlats, height, flange)
-                : HexStock(geometry, acrossFlats, height, spec.HasExternalChamfer, spec.HasExternalChamfer);
-            var nut = DrillEnvelope(geometry, stock, nominal, height);
+            var nut = BuildMetalBody(geometry, spec);
             Native.Check(Native.DefinePart(document, name, nut));
         }
         Native.Check(Native.Write(document, path));
@@ -92,6 +89,16 @@ internal static class HexNut
                 flange_outside_diameter_mm = flangeDiameter, nylon_insert = insertReadback,
             },
         };
+    }
+
+    internal static Shape BuildMetalBody(Geometry geometry, HexNutSpecs.Spec spec)
+    {
+        var flats = (double)spec.AcrossFlats;
+        var height = (double)spec.Thickness;
+        var stock = spec.Flange is { } flange
+            ? FlangedStock(geometry, flats, height, flange)
+            : HexStock(geometry, flats, height, spec.HasExternalChamfer, spec.HasExternalChamfer);
+        return DrillEnvelope(geometry, stock, (double)spec.Diameter, height);
     }
 
     private static Shape HexStock(Geometry geometry, double flats, double height, bool bottom, bool top)

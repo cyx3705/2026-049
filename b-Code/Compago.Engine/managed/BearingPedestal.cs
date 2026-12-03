@@ -113,6 +113,7 @@ internal sealed class Geometry : IDisposable
     internal Shape Torus(double z, double major, double minor) => Own(Native.Torus(z, major, minor));
     internal Shape Cut(Shape stock, Shape tool) => Own(Native.Cut(stock, tool));
     internal Shape Fuse(Shape first, Shape second) => Own(Native.Fuse(first, second));
+    internal Shape UnifyFaces(Shape shape) => Own(Native.UnifyFaces(shape));
 
     private Shape Own(nint handle)
     {
@@ -144,10 +145,15 @@ public sealed class BearingModel : IDisposable
     public void WriteStep(string path)
     {
         ObjectDisposedException.ThrowIf(disposed, this);
+        WriteStep(Root, path);
+    }
+
+    internal static void WriteStep(Assembly root, string path)
+    {
         ArgumentException.ThrowIfNullOrEmpty(path);
         using var doc = new StepDocument();
         var definitions = new Dictionary<Definition, int>();
-        WriteDefinition(Root);
+        WriteDefinition(root);
         Native.Check(Native.Write(doc, path));
 
         int WriteDefinition(Definition definition)
