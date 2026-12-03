@@ -78,6 +78,24 @@ internal sealed class Geometry : IDisposable
             return Own(Native.RevolveMeridian(points, segments.Length / 5));
     }
 
+    internal Shape RingPlate(double[][][] loops, double thickness)
+    {
+        var data = new List<double>();
+        for (int i=0; i<loops.Length; ++i)
+        {
+            var loop = loops[i];
+            data.Add(i == 0 ? loop.Length : -loop.Length);
+            for (int j=0; j<loop.Length; ++j)
+            {
+                var point = loop[j];
+                var next = loop[(j+1) % loop.Length];
+                data.AddRange([point.Length == 2 ? 1 : 2, point[0], point[1],
+                    point.Length == 4 ? point[2] : 0, point.Length == 4 ? point[3] : 0, next[0], next[1]]);
+            }
+        }
+        return RingPlate(data.ToArray(), thickness);
+    }
+
     internal unsafe Shape RingPlate(double[] data, double height)
     {
         fixed (double* edges = data) return Own(Native.RingPlate(edges, data.Length, height));

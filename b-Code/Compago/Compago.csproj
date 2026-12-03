@@ -34,6 +34,7 @@
     <Compile Include="..\Compago.Engine\managed\ScrewSpecs.cs" Link="ScrewSpecs.cs" />
     <Compile Include="..\Compago.Engine\managed\WasherSpecs.cs" Link="WasherSpecs.cs" />
     <Compile Include="..\Compago.Engine\managed\ToolboxWasherSpecs.cs" Link="ToolboxWasherSpecs.cs" />
+    <Compile Include="..\Compago.Engine\managed\FlatLockWasherSpecs.cs" Link="FlatLockWasherSpecs.cs" />
     <Compile Include="..\Compago.Engine\managed\KeyPinSpecs.cs" Link="KeyPinSpecs.cs" />
     <Compile Include="..\Compago.Engine\managed\SealSpecs.cs" Link="SealSpecs.cs" />
     <Compile Include="..\Compago.Engine\managed\ORingSpecs.cs" Link="ORingSpecs.cs" />
@@ -42,6 +43,7 @@
     <EmbeddedResource Include="..\Compago.Engine\managed\SealCatalog.json" LogicalName="Compago.SealCatalog.json" />
     <EmbeddedResource Include="..\Compago.Engine\managed\ORingCatalog.json" LogicalName="Compago.ORingCatalog.json" />
     <EmbeddedResource Include="..\Compago.Engine\managed\RingCatalog.json" LogicalName="Compago.RingCatalog.json" />
+    <EmbeddedResource Include="..\Compago.Engine\managed\FlatLockWasherCatalog.json" LogicalName="Compago.FlatLockWasherCatalog.json" />
     <Compile Include="..\Compago.Engine\managed\BearingSpecs.cs" Link="BearingSpecs.cs" />
     <Compile Include="..\Compago.Engine\managed\AluminumProfileSpecs.cs" Link="AluminumProfileSpecs.cs" />
     <Compile Include="..\Compago.Engine\managed\ProfileBracketSpecs.cs" Link="ProfileBracketSpecs.cs" />

@@ -11,6 +11,9 @@ internal static partial class Native
     [LibraryImport(Library, EntryPoint = "compago_minimum_bore")]
     internal static partial int MinimumBore(Shape shape, double zMin, double zMax, out double diameter);
 
+    [LibraryImport(Library, EntryPoint = "compago_washer_tooth_count")]
+    internal static partial int WasherToothCount(Shape shape, out int count);
+
     [LibraryImport(Library, EntryPoint = "compago_ring_volume")]
     internal static partial int RingVolume(Shape shape, out double volume);
 

@@ -99,7 +99,9 @@ static async Task TestHostLoadsPackage()
         Equal("size, length, head", fasteners[1].GetProperty("parameters").GetString());
         Equal("垫圈", fasteners[2].GetProperty("title").GetString());
         Equal("compago.fastener.washer", fasteners[2].GetProperty("command").GetString());
-        Equal("size, type", fasteners[2].GetProperty("parameters").GetString());
+        var washerParameters = fasteners[2].GetProperty("parameters").GetString()!.Split(", ");
+        foreach (var selector in new[] { "family", "nominal_mm", "grade", "tooth_side", "tab_width_mm", "teeth", "type", "size" })
+            True(washerParameters.Contains(selector), $"垫圈表缺少 {selector}");
         var bearings = await ReadPageProtocol(archive, "compago.ui.data category=" + filter.GetProperty("options")[3].GetString());
         Equal(1, bearings.GetArrayLength());
         Equal("轴承", bearings[0].GetProperty("title").GetString());
@@ -156,6 +158,16 @@ static async Task TestHostLoadsPackage()
         await ExpectRejection(archive, "compago.bearing.generate type=deep_groove_ball size=25x52x15 closure=single", "shield");
         await ExpectRejection(archive, "compago.bearing.generate type=angular_contact_ball size=25x52x15 closure=shield", "可选 open");
         await ExpectRejection(archive, "compago.bearing.generate type=cylindrical_roller size=10x26x8 closure=open", "25x52x15");
+        var washerOptions = await ReadPageProtocol(archive, "compago.fastener.washer type=lock_countersunk_serrated");
+        Equal("M3,M4,M5,M6,M8,M10,M12", string.Join(",", washerOptions.GetProperty("sizes")
+            .EnumerateArray().Select(value => value.GetString())));
+        var splitWasher = await ReadPageProtocol(archive, "compago.fastener.washer family=toothed seat=countersunk tooth_form=serrated");
+        Equal("lock_countersunk_serrated", splitWasher.GetProperty("type").GetString());
+        var choices = await ReadPageProtocol(archive, "compago.fastener.washer family=plain series=normal grade=A edge=plain nominal_mm=10");
+        Equal(2, choices.GetProperty("options").GetProperty("edition").GetArrayLength());
+        await ExpectRejection(archive, "compago.fastener.washer family=plain teeth=20 nominal_mm=10", "没有标准规格");
+        await ExpectRejection(archive, "compago.fastener.washer type=lock_countersunk_serrated nominal_mm=7", "M8");
+        await ExpectRejection(archive, "compago.fastener.washer type=flat nominal_mm=10 size=M8", "不一致");
         await ExpectRejection(archive, "compago.fastener.washer size=M2 type=large", "可选 M3");
         await ExpectRejection(archive, "compago.fastener.washer size=M64 type=spring", "M48");
         await ExpectRejection(archive, "compago.fastener.washer size=M7 type=flat", "M8");

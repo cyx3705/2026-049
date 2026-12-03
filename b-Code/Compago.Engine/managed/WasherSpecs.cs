@@ -6,7 +6,7 @@ internal static partial class WasherSpecs
 {
     internal sealed record Family(string Id, string Title, string Standard, string Reference);
     internal sealed record Spec(Family Family, decimal Nominal, decimal Bore, decimal Outside, decimal Thickness,
-        decimal? FreeHeight = null, ToolboxGeometry? Toolbox = null)
+        decimal? FreeHeight = null, ToolboxGeometry? Toolbox = null, FlatLockRow? FlatLock = null)
     {
         internal string Size => SizeName(Nominal);
         internal string ProductName => $"Washer-{Family.Id}-{Size}";
@@ -97,10 +97,17 @@ internal static partial class WasherSpecs
         Split(45, 45.3m, 11, 22),
         Split(48, 48.3m, 12, 24),
         .. ToolboxSpecs(),
+        .. FlatLockSpecs(),
     ];
 
     internal static string[] Types() => Specs.Select(spec => spec.Family.Id).Distinct().ToArray();
-    internal static string[] Sizes() => Specs.Select(spec => spec.Nominal).Distinct().Order().Select(SizeName).ToArray();
+    internal static string FromNominal(string value)
+    {
+        if (!decimal.TryParse(value, NumberStyles.AllowDecimalPoint | NumberStyles.AllowLeadingSign,
+                CultureInfo.InvariantCulture, out var nominal) || nominal <= 0)
+            throw new ArgumentException("nominal_mm 应为正数，例如 2.5 或 10。");
+        return SizeName(nominal);
+    }
 
     internal static Spec Resolve(string size, string type)
     {

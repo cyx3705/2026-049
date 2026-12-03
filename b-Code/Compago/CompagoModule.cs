@@ -72,15 +72,9 @@ public sealed class CompagoModule : IModuleContextAware
         {
             Name = WasherCommand,
             CommandClass = "fastener",
-            Summary = "按型式与离散规格生成平垫、自由状态弹垫或 GB Toolbox 弹性垫圈 STEP",
-            Example = WasherCommand + " size=M8 type=large",
-            Parameters =
-            [
-                new() { Name = "size", Required = true, AllowedValues = WasherSpecs.Sizes(),
-                    Description = "配套螺栓的公称规格选项，例如 M8；孔径、外径和厚度由类型与规格确定" },
-                new() { Name = "type", Required = true, AllowedValues = WasherSpecs.Types(),
-                    Description = "flat 平垫、large 大平垫、spring 自由状态弹垫；Toolbox 标准型 spring_standard_1987、轻型 spring_light、重型 spring_heavy、鞍形 saddle_spring / saddle_elastic、波形 wave_spring / wave_elastic" },
-            ],
+            Summary = "按型式与离散规格生成平垫、自由状态弹垫或 GB Toolbox 平垫圈、锁紧垫圈与弹性垫圈 STEP",
+            Example = WasherCommand + " family=toothed tooth_side=internal tooth_form=serrated nominal_mm=10",
+            Parameters = WasherSpecs.SelectionParameters(),
             Handler = input => ExportWasherAsync(input, context.Environment),
         };
         var bearing = new CommandDescriptor
@@ -380,7 +374,9 @@ public sealed class CompagoModule : IModuleContextAware
         WasherSpecs.Spec spec;
         try
         {
-            spec = WasherSpecs.Resolve(input.RequireString("size"), input.RequireString("type"));
+            var selection = WasherSpecs.SelectWasher(input);
+            if (selection.Choices != null) return Task.FromResult(selection.Choices);
+            spec = selection.Selected!;
         }
         catch (ArgumentException error)
         {
@@ -392,7 +388,7 @@ public sealed class CompagoModule : IModuleContextAware
             "正在生成垫圈，并回读 STEP 校验实体和尺寸。",
             (destination, specification) => CommandResult.Ok(
                 $"已回读验证 {spec.Size} {spec.Family.Title}\n{destination}",
-                new { step_path = destination, specification }));
+                new { step_path = destination, specification, selection = WasherSpecs.AttributesOf(spec, input) }));
     }
 
     private static Task<CommandResult> ExportBearingAsync(CommandContext input, IModuleEnvironment environment)

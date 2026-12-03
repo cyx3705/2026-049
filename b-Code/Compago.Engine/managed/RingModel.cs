@@ -43,7 +43,7 @@ internal static class RingModel
 
     private static Shape Build(Geometry g, RingSpecs.Spec s)
     {
-        if (s.Row.Loops != null) return Plate(g, s);
+        if (s.Row.Loops != null) return g.RingPlate(s.Row.Loops, s.Row.Dimensions.TryGetValue("Thickness", out var t) ? t : s.Get("S"));
         return s.Family.Type switch
         {
             "wire_hole" or "wire_shaft" => OpenWire(g, s),
@@ -56,25 +56,6 @@ internal static class RingModel
                     s.Get("Outside_Diameter")/2,s.Get("Thickness"), s.Get("Insid_dia")/2,s.Get("Thickness")]),
             _ => throw new InvalidDataException(s.Family.Type)
         };
-    }
-
-    private static Shape Plate(Geometry g, RingSpecs.Spec s)
-    {
-        var data = new List<double>();
-        var loops = s.Row.Loops!;
-        for (int i=0; i<loops.Length; ++i)
-        {
-            var loop = loops[i];
-            data.Add(i == 0 ? loop.Length : -loop.Length);
-            for (int j=0; j<loop.Length; ++j)
-            {
-                var point = loop[j];
-                var next = loop[(j+1) % loop.Length];
-                data.AddRange([point.Length == 2 ? 1 : 2, point[0], point[1],
-                    point.Length == 4 ? point[2] : 0, point.Length == 4 ? point[3] : 0, next[0], next[1]]);
-            }
-        }
-        return g.RingPlate(data.ToArray(), s.Row.Dimensions.TryGetValue("Thickness", out var t) ? t : s.Get("S"));
     }
 
     private static Shape OpenWire(Geometry g, RingSpecs.Spec s)

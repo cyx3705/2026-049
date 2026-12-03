@@ -6,6 +6,7 @@ internal static class Washer
 
     internal static object WriteVerifiedStep(WasherSpecs.Spec spec, string path)
     {
+        if (spec.FlatLock != null) return FlatLockWasher.WriteVerifiedStep(spec, path);
         if (spec.Toolbox != null) return ToolboxWasher.WriteVerifiedStep(spec, path);
         using var geometry = new Geometry();
         using var document = new StepDocument();

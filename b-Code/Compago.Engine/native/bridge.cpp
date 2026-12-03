@@ -641,6 +641,30 @@ COMPAGO_API TopoDS_Shape* compago_unify_faces(const TopoDS_Shape* shape) noexcep
     });
 }
 
+// Some small external teeth have completely rounded valleys and no planar flank.
+COMPAGO_API int compago_washer_tooth_count(const TopoDS_Shape* shape, int* count) noexcept
+{
+    return checked(-1, [&] {
+        int planarFlanks = 0;
+        std::vector<gp_Pnt> valleyCenters;
+        for (TopExp_Explorer it(*shape, TopAbs_FACE); it.More(); it.Next()) {
+            BRepAdaptor_Surface surface(TopoDS::Face(it.Current()));
+            if (surface.GetType() == GeomAbs_Plane && std::abs(surface.Plane().Axis().Direction().Z()) < 1e-6)
+                ++planarFlanks;
+            if (surface.GetType() != GeomAbs_Cylinder) continue;
+            auto location = surface.Cylinder().Axis().Location();
+            gp_Pnt center(location.X(), location.Y(), 0);
+            if (std::hypot(center.X(), center.Y()) > 1e-4 &&
+                std::none_of(valleyCenters.begin(), valleyCenters.end(),
+                    [&](const gp_Pnt& known) { return center.Distance(known) < 1e-4; }))
+                valleyCenters.push_back(center);
+        }
+        require(planarFlanks % 2 == 0, "Incomplete washer tooth flanks");
+        *count = planarFlanks ? planarFlanks / 2 : static_cast<int>(valleyCenters.size());
+        return 0;
+    });
+}
+
 COMPAGO_API int compago_ring_volume(const TopoDS_Shape* shape, double* volume) noexcept
 {
     return checked(-1, [&] {
