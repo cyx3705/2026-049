@@ -13,6 +13,13 @@ if (args is ["--render-candidate", var renderCandidate, var renderModel])
     return;
 }
 
+if (args is ["--dimensions-candidate", var dimensionsCandidate])
+{
+    await TestSplitDimensions(dimensionsCandidate);
+    Console.WriteLine("PASS Compago split dimensions and STEP readback");
+    return;
+}
+
 TestVersionsAgree();
 Console.WriteLine("PASS Compago identity and version");
 await TestHostLoadsPackage();
@@ -86,14 +93,18 @@ static async Task TestHostLoadsPackage()
         Equal("type, size", fasteners[5].GetProperty("parameters").GetString());
         await ExpectRejection(archive, "compago.fastener.ring type=e_ring size=200", "规格可选");
         Equal("compago.fastener.key", fasteners[3].GetProperty("command").GetString());
+        Equal("type, width_mm, height_mm, arc_diameter_mm, shaft_diameter_mm, teeth, minor_diameter_mm, major_diameter_mm, length",
+            fasteners[3].GetProperty("parameters").GetString());
         Equal("compago.fastener.pin", fasteners[4].GetProperty("command").GetString());
-        await ExpectRejection(archive, "compago.fastener.key type=woodruff size=4x7.5x19 length=40", "省略");
-        await ExpectRejection(archive, "compago.fastener.key type=spline size=8x7 length=40", "6x23x26x6");
+        await ExpectRejection(archive, "compago.fastener.key type=woodruff width_mm=4 height_mm=7.5 arc_diameter_mm=19 length=40", "省略");
+        await ExpectRejection(archive, "compago.fastener.key type=spline teeth=6 minor_diameter_mm=23 major_diameter_mm=27 width_mm=6 length=40", "6x23x26x6");
+        await ExpectRejection(archive, "compago.fastener.key type=parallel_a width_mm=8 height_mm=7 teeth=6 length=40", "不适用尺寸 teeth");
+        await ExpectRejection(archive, "compago.fastener.key type=woodruff width_mm=4 height_mm=7.5", "缺少尺寸 arc_diameter_mm");
         await ExpectRejection(archive, "compago.fastener.pin type=cylindrical size=6 length=250", "30");
         Equal("螺母", fasteners[0].GetProperty("title").GetString());
         Equal("compago.fastener.nut", fasteners[0].GetProperty("command").GetString());
         Equal(0, (await ReadPageProtocol(archive, "compago.ui.data category=unknown")).GetArrayLength());
-        Equal("size, type", fasteners[0].GetProperty("parameters").GetString());
+        Equal("diameter_mm, pitch_mm, type", fasteners[0].GetProperty("parameters").GetString());
         Equal("螺钉", fasteners[1].GetProperty("title").GetString());
         Equal("compago.fastener.screw", fasteners[1].GetProperty("command").GetString());
         Equal("size, length, head", fasteners[1].GetProperty("parameters").GetString());
@@ -106,16 +117,17 @@ static async Task TestHostLoadsPackage()
         Equal(1, bearings.GetArrayLength());
         Equal("轴承", bearings[0].GetProperty("title").GetString());
         Equal("compago.bearing.generate", bearings[0].GetProperty("command").GetString());
-        Equal("type, size, closure", bearings[0].GetProperty("parameters").GetString());
+        Equal("type, bore_mm, outside_mm, width_mm, closure", bearings[0].GetProperty("parameters").GetString());
         var seals = await ReadPageProtocol(archive, "compago.ui.data category=密封件");
         Equal(2, seals.GetArrayLength());
         Equal("compago.seal.generate", seals[0].GetProperty("command").GetString());
-        Equal("type, size", seals[0].GetProperty("parameters").GetString());
+        Equal("type, inner_mm, outer_mm, groove_length_mm", seals[0].GetProperty("parameters").GetString());
         Equal("O 型圈", seals[1].GetProperty("title").GetString());
         Equal("compago.seal.o_ring", seals[1].GetProperty("command").GetString());
-        Equal("series, size", seals[1].GetProperty("parameters").GetString());
-        await ExpectRejection(archive, "compago.seal.o_ring series=G size=16x3.55", "G 系列未收录");
-        await ExpectRejection(archive, "compago.seal.generate type=S size=40x48x5", "规格可选");
+        Equal("series, inner_mm, cross_section_mm", seals[1].GetProperty("parameters").GetString());
+        await ExpectRejection(archive, "compago.seal.generate type=S inner_mm=40 outer_mm=32 groove_length_mm=10", "规格可选");
+        await ExpectRejection(archive, "compago.seal.o_ring series=G inner_mm=25 cross_section_mm=-2.65", "必须是有限正数");
+        await ExpectRejection(archive, "compago.seal.o_ring series=G inner_mm=16 cross_section_mm=3.55", "G 系列未收录");
         var profiles = await ReadPageProtocol(archive, "compago.ui.data category=型材");
         Equal(2, profiles.GetArrayLength());
         Equal("铝型材", profiles[0].GetProperty("title").GetString());
@@ -135,29 +147,29 @@ static async Task TestHostLoadsPackage()
         Equal("compago.render.views", renderers[0].GetProperty("command").GetString());
         Equal("step_path, hidden_lines", renderers[0].GetProperty("parameters").GetString());
         await ExpectRejection(archive, "compago.render.views step_path=relative.step", "绝对路径");
-        await ExpectRejection(archive, "compago.bearing.generate type=thrust_roller size=25x52x15 closure=open", "magneto_en");
-        await ExpectRejection(archive, "compago.bearing.generate type=flanged_miniature_ball size=4x10.3x2.5 closure=open", "4x9x2.5");
-        await ExpectRejection(archive, "compago.bearing.generate type=instrument_precision_ball size=0.6x2x0.8 closure=shield", "可选 open");
-        await ExpectRejection(archive, "compago.bearing.generate type=magneto_en size=8x24x8 closure=open", "8x24x7");
-        await ExpectRejection(archive, "compago.bearing.generate type=double_row_deep_groove_ball size=25x52x15 closure=open", "25x52x18");
-        await ExpectRejection(archive, "compago.bearing.generate type=cylindrical_roller_nn size=25x52x15 closure=open", "100x140x40");
-        await ExpectRejection(archive, "compago.bearing.generate type=cylindrical_roller_nnu size=100x140x40 closure=seal", "可选 open");
-        await ExpectRejection(archive, "compago.bearing.generate type=thrust_needle_roller size=25x42x11 closure=open", "25x42x4");
-        await ExpectRejection(archive, "compago.bearing.generate type=thrust_cylindrical_roller size=25x42x11 closure=seal", "可选 open");
-        await ExpectRejection(archive, "compago.bearing.generate type=thrust_spherical_roller size=25x52x18 closure=open", "60x130x42");
-        await ExpectRejection(archive, "compago.bearing.generate type=spherical_roller size=25x52x15 closure=open", "25x52x18");
-        await ExpectRejection(archive, "compago.bearing.generate type=double_row_angular_contact_ball size=25x52x15 closure=open", "25x52x20.6");
-        await ExpectRejection(archive, "compago.bearing.generate type=self_aligning_ball size=25x52x15 closure=shield", "可选 open");
-        await ExpectRejection(archive, "compago.bearing.generate type=tapered_roller size=25x52x15 closure=open", "25x52x16.25");
-        await ExpectRejection(archive, "compago.bearing.generate type=thrust_ball size=25x42x17 closure=open", "25x42x11");
-        await ExpectRejection(archive, "compago.bearing.generate type=needle_roller size=25x42x17 closure=seal", "可选 open");
-        await ExpectRejection(archive, "compago.bearing.generate type=needle_roller_rna size=20x37x17 closure=open", "25x37x17");
-        await ExpectRejection(archive, "compago.bearing.generate type=needle_roller_hk size=25x37x17 closure=open", "25x32x12");
-        await ExpectRejection(archive, "compago.bearing.generate type=needle_roller_k size=25x30x17 closure=seal", "可选 open");
-        await ExpectRejection(archive, "compago.bearing.generate type=deep_groove_ball size=25x52x16 closure=open", "25x52x15");
-        await ExpectRejection(archive, "compago.bearing.generate type=deep_groove_ball size=25x52x15 closure=single", "shield");
-        await ExpectRejection(archive, "compago.bearing.generate type=angular_contact_ball size=25x52x15 closure=shield", "可选 open");
-        await ExpectRejection(archive, "compago.bearing.generate type=cylindrical_roller size=10x26x8 closure=open", "25x52x15");
+        await ExpectRejection(archive, "compago.bearing.generate type=thrust_roller bore_mm=25 outside_mm=52 width_mm=15 closure=open", "magneto_en");
+        await ExpectRejection(archive, "compago.bearing.generate type=flanged_miniature_ball bore_mm=4 outside_mm=10.3 width_mm=2.5 closure=open", "4x9x2.5");
+        await ExpectRejection(archive, "compago.bearing.generate type=instrument_precision_ball bore_mm=0.6 outside_mm=2 width_mm=0.8 closure=shield", "可选 open");
+        await ExpectRejection(archive, "compago.bearing.generate type=magneto_en bore_mm=8 outside_mm=24 width_mm=8 closure=open", "8x24x7");
+        await ExpectRejection(archive, "compago.bearing.generate type=double_row_deep_groove_ball bore_mm=25 outside_mm=52 width_mm=15 closure=open", "25x52x18");
+        await ExpectRejection(archive, "compago.bearing.generate type=cylindrical_roller_nn bore_mm=25 outside_mm=52 width_mm=15 closure=open", "100x140x40");
+        await ExpectRejection(archive, "compago.bearing.generate type=cylindrical_roller_nnu bore_mm=100 outside_mm=140 width_mm=40 closure=seal", "可选 open");
+        await ExpectRejection(archive, "compago.bearing.generate type=thrust_needle_roller bore_mm=25 outside_mm=42 width_mm=11 closure=open", "25x42x4");
+        await ExpectRejection(archive, "compago.bearing.generate type=thrust_cylindrical_roller bore_mm=25 outside_mm=42 width_mm=11 closure=seal", "可选 open");
+        await ExpectRejection(archive, "compago.bearing.generate type=thrust_spherical_roller bore_mm=25 outside_mm=52 width_mm=18 closure=open", "60x130x42");
+        await ExpectRejection(archive, "compago.bearing.generate type=spherical_roller bore_mm=25 outside_mm=52 width_mm=15 closure=open", "25x52x18");
+        await ExpectRejection(archive, "compago.bearing.generate type=double_row_angular_contact_ball bore_mm=25 outside_mm=52 width_mm=15 closure=open", "25x52x20.6");
+        await ExpectRejection(archive, "compago.bearing.generate type=self_aligning_ball bore_mm=25 outside_mm=52 width_mm=15 closure=shield", "可选 open");
+        await ExpectRejection(archive, "compago.bearing.generate type=tapered_roller bore_mm=25 outside_mm=52 width_mm=15 closure=open", "25x52x16.25");
+        await ExpectRejection(archive, "compago.bearing.generate type=thrust_ball bore_mm=25 outside_mm=42 width_mm=17 closure=open", "25x42x11");
+        await ExpectRejection(archive, "compago.bearing.generate type=needle_roller bore_mm=25 outside_mm=42 width_mm=17 closure=seal", "可选 open");
+        await ExpectRejection(archive, "compago.bearing.generate type=needle_roller_rna bore_mm=20 outside_mm=37 width_mm=17 closure=open", "25x37x17");
+        await ExpectRejection(archive, "compago.bearing.generate type=needle_roller_hk bore_mm=25 outside_mm=37 width_mm=17 closure=open", "25x32x12");
+        await ExpectRejection(archive, "compago.bearing.generate type=needle_roller_k bore_mm=25 outside_mm=30 width_mm=17 closure=seal", "可选 open");
+        await ExpectRejection(archive, "compago.bearing.generate type=deep_groove_ball bore_mm=25 outside_mm=52 width_mm=16 closure=open", "25x52x15");
+        await ExpectRejection(archive, "compago.bearing.generate type=deep_groove_ball bore_mm=25 outside_mm=52 width_mm=15 closure=single", "shield");
+        await ExpectRejection(archive, "compago.bearing.generate type=angular_contact_ball bore_mm=25 outside_mm=52 width_mm=15 closure=shield", "可选 open");
+        await ExpectRejection(archive, "compago.bearing.generate type=cylindrical_roller bore_mm=10 outside_mm=26 width_mm=8 closure=open", "25x52x15");
         var washerOptions = await ReadPageProtocol(archive, "compago.fastener.washer type=lock_countersunk_serrated");
         Equal("M3,M4,M5,M6,M8,M10,M12", string.Join(",", washerOptions.GetProperty("sizes")
             .EnumerateArray().Select(value => value.GetString())));
@@ -174,19 +186,61 @@ static async Task TestHostLoadsPackage()
         await ExpectRejection(archive, "compago.fastener.screw size=M3 length=20 head=hex_flange", "M5");
         await ExpectRejection(archive, "compago.fastener.screw size=M6 length=6 head=countersunk", "12");
         await ExpectRejection(archive, "compago.fastener.screw size=M6 length=17 head=cap", "16");
-        await ExpectRejection(archive, "compago.fastener.nut size=M10 type=thin pitch_mm=1.25", "未知参数");
-        await ExpectRejection(archive, "compago.fastener.nut size=M10x1.1 type=thin", "M10x1.25");
-        await ExpectRejection(archive, "compago.fastener.nut size=M10x1.25 type=C", "请选 size=M10");
-        await ExpectRejection(archive, "compago.fastener.nut size=M10 type=B", "type=A");
-        await ExpectRejection(archive, "compago.fastener.nut size=M0.6 type=A", "type=micro");
-        await ExpectRejection(archive, "compago.fastener.nut size=M18 type=high", "M18x1.5");
-        await ExpectRejection(archive, "compago.fastener.nut size=M20x2 type=flange", "M20x1.5");
-        await ExpectRejection(archive, "compago.fastener.nut size=M18x1.5 type=nylon", "M20x1.5");
+        await ExpectRejection(archive, "compago.fastener.nut diameter_mm=10 pitch_mm=1.1 type=thin", "M10x1.25");
+        await ExpectRejection(archive, "compago.fastener.nut diameter_mm=10 pitch_mm=1.25 type=C", "请填 diameter_mm=10 并省略 pitch_mm");
+        await ExpectRejection(archive, "compago.fastener.nut diameter_mm=10 type=B", "type=A");
+        await ExpectRejection(archive, "compago.fastener.nut diameter_mm=0.6 type=A", "type=micro");
+        await ExpectRejection(archive, "compago.fastener.nut diameter_mm=18 type=high", "M18x1.5");
+        await ExpectRejection(archive, "compago.fastener.nut diameter_mm=20 pitch_mm=2 type=flange", "M20x1.5");
+        await ExpectRejection(archive, "compago.fastener.nut diameter_mm=18 pitch_mm=1.5 type=nylon", "M20x1.5");
     }
     finally
     {
         if (Directory.Exists(root))
             Directory.Delete(root, recursive: true);
+    }
+}
+
+static async Task TestSplitDimensions(string package)
+{
+    var cases = new (string Name, string Common, string Expected, string Dimensions)[]
+    {
+        ("compago.bearing.generate", "type=deep_groove_ball closure=shield", "25x52x15", "bore_mm=25 outside_mm=52 width_mm=15"),
+        ("compago.bearing.generate", "type=needle_roller_k closure=open", "25x30x17", "bore_mm=25 outside_mm=30 width_mm=17"),
+        ("compago.fastener.key", "type=parallel_a length=40", "8x7", "width_mm=8 height_mm=7"),
+        ("compago.fastener.key", "type=woodruff", "4x7.5x19", "width_mm=4 height_mm=7.5 arc_diameter_mm=19"),
+        ("compago.fastener.key", "type=tangential", "60", "shaft_diameter_mm=60"),
+        ("compago.fastener.key", "type=spline length=30", "6x23x26x6", "teeth=6 minor_diameter_mm=23 major_diameter_mm=26 width_mm=6"),
+        ("compago.fastener.nut", "type=thin", "M10x1.25", "diameter_mm=10 pitch_mm=1.25"),
+        ("compago.fastener.nut", "type=thin", "M10x1.5", "diameter_mm=10 pitch_mm=1.5"),
+        ("compago.fastener.nut", "type=micro", "M0.6x0.15", "diameter_mm=0.6"),
+        ("compago.seal.generate", "type=FC", "40x48x5", "inner_mm=40 outer_mm=48 groove_length_mm=5"),
+        ("compago.seal.generate", "type=S", "40x32x10", "inner_mm=32 outer_mm=40 groove_length_mm=10"),
+        ("compago.seal.o_ring", "series=G", "25x2.65", "inner_mm=25 cross_section_mm=2.65"),
+        ("compago.seal.o_ring", "series=A", "16x3.55", "inner_mm=16 cross_section_mm=3.55"),
+    };
+
+    foreach (var (name, common, expected, dimensions) in cases.DistinctBy(item => item.Name))
+    {
+        var command = (await ReadPageProtocol(package, "vulcan.command.show name=" + name)).GetProperty("command");
+        var parameters = command.GetProperty("parameters").EnumerateArray().ToArray();
+        True(parameters.All(item => item.GetProperty("name").GetString() != "size"),
+            name + " 指令定义仍包含 size。");
+        foreach (var param in parameters.Where(item => item.GetProperty("type").GetString() is "double" or "int"))
+            Equal(0, param.GetProperty("allowedValues").GetArrayLength());
+        await ExpectRejection(package, $"{name} {common} {dimensions} size={expected}", "未知参数");
+        await ExpectRejection(package, $"{name} {common} size={expected}", "未知参数");
+    }
+
+    foreach (var (name, common, expected, dimensions) in cases)
+    {
+        var command = $"{name} {common} {dimensions}";
+        var result = await ReadPageProtocol(package, command);
+        var specification = result.GetProperty("specification");
+        var catalogField = name == "compago.fastener.nut" ? "thread" : "size";
+        Equal(expected, specification.GetProperty(catalogField).GetString());
+        True(Path.GetExtension(result.GetProperty("step_path").GetString()) == ".step", command);
+        Console.WriteLine($"PASS {command}");
     }
 }
 

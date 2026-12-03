@@ -15,7 +15,7 @@
 ## 重建
 
 ```text
-compago.bearing.generate type=double_row_deep_groove_ball size=25x52x18 closure=open
-compago.bearing.generate type=cylindrical_roller_nn size=100x140x40 closure=open
-compago.bearing.generate type=cylindrical_roller_nnu size=100x140x40 closure=open
+compago.bearing.generate type=double_row_deep_groove_ball bore_mm=25 outside_mm=52 width_mm=18 closure=open
+compago.bearing.generate type=cylindrical_roller_nn bore_mm=100 outside_mm=140 width_mm=40 closure=open
+compago.bearing.generate type=cylindrical_roller_nnu bore_mm=100 outside_mm=140 width_mm=40 closure=open
 ```

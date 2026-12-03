@@ -18,10 +18,6 @@ internal static class ORingSpecs
 
     internal static string[] Series() => Rows.Select(row => row.Series).Distinct().ToArray();
 
-    internal static string[] Sizes() => Rows
-        .OrderBy(row => row.InsideDiameter).ThenBy(row => row.CrossSection)
-        .Select(row => row.Size).Distinct().ToArray();
-
     internal static Row Resolve(string series, string size)
     {
         var row = Rows.FirstOrDefault(row =>

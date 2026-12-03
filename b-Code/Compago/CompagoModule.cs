@@ -41,11 +41,11 @@ public sealed class CompagoModule : IModuleContextAware
             Name = NutCommand,
             CommandClass = "fastener",
             Summary = "按螺纹规格和类型生成六角螺母 STEP",
-            Example = NutCommand + " size=M10x1.25 type=thin",
+            Example = NutCommand + " diameter_mm=10 pitch_mm=1.25 type=thin",
             Parameters =
             [
-                new() { Name = "size", Required = true, AllowedValues = HexNutSpecs.Sizes(),
-                    Description = "螺纹规格选项，M10 为粗牙、M10x1.25 为细牙；微型可选 M0.6 或 M0.8" },
+                Dimension("diameter_mm", "公制螺纹公称直径（mm），如 10；微型可选 0.6 或 0.8"),
+                Dimension("pitch_mm", "螺距（mm），如 1.25；省略时选该直径的标准粗牙", required: false),
                 new() { Name = "type", Required = true, AllowedValues = HexNutSpecs.Types(),
                     Description = "A/B/C 普通型、thin 无倒角薄型、micro 微型、high 2 型加高、flange 六角法兰面、nylon 尼龙锁紧" },
             ],
@@ -82,20 +82,21 @@ public sealed class CompagoModule : IModuleContextAware
             Name = BearingCommand,
             CommandClass = "bearing",
             Summary = "按离散安装尺寸和端部形式生成轴承 STEP 装配",
-            Example = BearingCommand + " type=deep_groove_ball size=25x52x15 closure=shield",
+            Example = BearingCommand + " type=deep_groove_ball bore_mm=25 outside_mm=52 width_mm=15 closure=shield",
             Parameters =
             [
                 new() { Name = "type", Required = true, AllowedValues = BearingSpecs.Types(),
                     Description = "deep_groove_ball 单列深沟球、angular_contact_ball 单列角接触球、cylindrical_roller NU 型圆柱滚子、tapered_roller 单列圆锥滚子、thrust_ball 单向推力球、needle_roller 带内圈 NA、needle_roller_rna 无内圈 RNA、needle_roller_hk 冲压外圈 HK、needle_roller_k 无套圈 K、self_aligning_ball 调心球、spherical_roller 调心滚子、double_row_angular_contact_ball 双列角接触球、thrust_cylindrical_roller 推力圆柱滚子、thrust_needle_roller 推力滚针（含两片 AS 垫圈）、thrust_spherical_roller 推力调心滚子、double_row_deep_groove_ball 双列向心球、cylindrical_roller_nn NN 双列圆柱滚子、cylindrical_roller_nnu NNU 双列圆柱滚子、flanged_miniature_ball 凸缘微型球、instrument_precision_ball 仪表球、instrument_precision_roller 仪表滚子、magneto_e / magneto_en 可分离外圈球轴承" },
-                new() { Name = "size", Required = true, AllowedValues = BearingSpecs.Sizes(),
-                    Description = "目录尺寸，单位 mm。通常为孔径×主体外径×总宽或总高。RNA/HK 用滚针内切圆 Fw×外圈外径 D×宽；K 用滚针内切圆 Fw×外切圆 Ew×宽。凸缘外径按型号确定" },
+                Dimension("bore_mm", "公称内径（mm）；RNA、HK 和 K 型选滚针内切圆直径 Fw"),
+                Dimension("outside_mm", "公称主体外径（mm）；K 型选滚针外切圆直径 Ew，凸缘外径由目录确定"),
+                Dimension("width_mm", "装配轴向尺寸（mm），向心轴承为总宽，推力轴承为总高"),
                 new() { Name = "closure", Required = true, AllowedValues = BearingSpecs.ClosureIds(),
                     Description = "open 开式；深沟球还可选 shield 双面金属防尘盖或 seal 双面橡胶密封圈" },
             ],
             Handler = input => ExportBearingAsync(input, context.Environment),
         };
-        var key = KeyPinCommand("key", "键", "parallel_a", "8x7", "40", context.Environment);
-        var pin = KeyPinCommand("pin", "销", "cylindrical", "6", "30", context.Environment);
+        var key = KeyPinCommand("key", "键", "type=parallel_a width_mm=8 height_mm=7 length=40", context.Environment);
+        var pin = KeyPinCommand("pin", "销", "type=cylindrical size=6 length=30", context.Environment);
         var ring = new CommandDescriptor
         {
             Name = CompagoIdentity.Domain + ".fastener.ring",
@@ -115,14 +116,15 @@ public sealed class CompagoModule : IModuleContextAware
         {
             Name = CompagoIdentity.Domain + ".seal.generate",
             CommandClass = "seal",
-            Summary = "按 GB/T 10708 型式和安装规格生成往复运动密封圈并回读 STEP",
-            Example = "compago.seal.generate type=FC size=40x48x5",
+            Summary = "按型式和安装尺寸生成往复密封圈 STEP",
+            Example = "compago.seal.generate type=FC inner_mm=40 outer_mm=48 groove_length_mm=5",
             Parameters =
             [
                 new() { Name = "type", Required = true, AllowedValues = SealSpecs.Types(),
                     Description = "FA、FB、FC 防尘圈；Y_piston 活塞和 Y_rod 活塞杆短沟槽 Y 圈；G 鼓形、S 山形" },
-                new() { Name = "size", Required = true, AllowedValues = SealSpecs.Sizes(),
-                    Description = "防尘圈及杆用圈按 d×D×L，活塞用及双向圈按 D×d×L。单位 mm，以 x 分隔" },
+                Dimension("inner_mm", "安装规格中的内径 d（mm），如 40"),
+                Dimension("outer_mm", "安装规格中的外径 D（mm），如 48"),
+                Dimension("groove_length_mm", "沟槽轴向长度 L（mm），如 5"),
             ],
             Handler = input => ExportSealAsync(input, context.Environment),
         };
@@ -131,13 +133,13 @@ public sealed class CompagoModule : IModuleContextAware
             Name = CompagoIdentity.Domain + ".seal.o_ring",
             CommandClass = "seal",
             Summary = "按国标规格生成自由状态的 O 型圈 STEP",
-            Example = "compago.seal.o_ring series=G size=25x2.65",
+            Example = "compago.seal.o_ring series=G inner_mm=25 cross_section_mm=2.65",
             Parameters =
             [
                 new() { Name = "series", Required = true, AllowedValues = ORingSpecs.Series(),
                     Description = "GB/T 3452.1 尺寸系列，A 航空用，G 一般用途" },
-                new() { Name = "size", Required = true, AllowedValues = ORingSpecs.Sizes(),
-                    Description = "公称内径 d1×圆截面线径 d2，单位 mm，以 x 分隔，例如 25x2.65；选项随系列校验" },
+                Dimension("inner_mm", "公称内径 d1（mm），如 25"),
+                Dimension("cross_section_mm", "圆截面线径 d2（mm），如 2.65"),
             ],
             Handler = input => ExportORingAsync(input, context.Environment),
         };
@@ -211,31 +213,46 @@ public sealed class CompagoModule : IModuleContextAware
         });
     }
 
-    private static CommandDescriptor KeyPinCommand(string kind, string title, string exampleType, string size,
-        string length, IModuleEnvironment environment)
+    private static readonly ParameterSpec[] KeyDimensions =
+    [
+        Dimension("width_mm", "普通键或半月形键的公称宽度 b；花键为单齿宽度（mm）", required: false),
+        Dimension("height_mm", "普通键的公称高度；半月形键为弓高（mm）", required: false),
+        Dimension("arc_diameter_mm", "半月形键的底弧直径（mm），仅 woodruff 使用", required: false),
+        Dimension("shaft_diameter_mm", "切向键的配套轴公称直径（mm）", required: false),
+        new() { Name = "teeth", Type = ParamType.Int, Description = "矩形花键的齿数，例如 6" },
+        Dimension("minor_diameter_mm", "矩形花键的公称小径（mm）", required: false),
+        Dimension("major_diameter_mm", "矩形花键的公称大径（mm）", required: false),
+    ];
+
+    private static CommandDescriptor KeyPinCommand(string kind, string title, string example, IModuleEnvironment environment)
     {
         var name = CompagoIdentity.Domain + ".fastener." + kind;
         var families = KeyPinSpecs.Families.Where(f => f.Kind == kind).ToArray();
+        var isKey = kind == "key";
+        ParameterSpec[] dimensions = isKey ? KeyDimensions
+            : [new() { Name = "size", Required = true, AllowedValues = families.SelectMany(f => f.Rows.Keys).Distinct().ToArray(),
+                Description = "型式对应的公称直径（mm）；开口销选配用孔径" }];
         return new CommandDescriptor
         {
             Name = name, CommandClass = "fastener", Summary = $"按 GB Toolbox 型式与规格生成{title}并回读 STEP",
-            Example = $"{name} type={exampleType} size={size} length={length}",
+            Example = $"{name} {example}",
             Parameters =
             [
                 new() { Name = "type", Required = true, AllowedValues = families.SelectMany(f => f.Types).ToArray(),
                     Description = $"{title}的结构型式，后缀 a/b/c/d 对应标准型式" },
-                new() { Name = "size", Required = true, AllowedValues = families.SelectMany(f => f.Rows.Keys).Distinct().ToArray(),
-                    Description = "型式对应的公称规格，花键按齿数×小径×大径×齿宽，切向键按轴径" },
-                new() { Name = "length", Required = kind == "pin",
+                .. dimensions,
+                new() { Name = "length", Required = !isKey,
                     AllowedValues = families.SelectMany(f => f.Rows.Values).SelectMany(r => r.Lengths).Distinct().ToArray(),
-                    Description = "标准公称长度选项（mm），半圆键与切向键省略" },
+                    Description = isKey ? "标准公称长度（mm），半月形键和切向键省略" : "标准公称长度（mm），随型式和直径查表" },
             ],
             Handler = input =>
             {
                 KeyPinSpecs.Spec spec;
                 try
                 {
-                    spec = KeyPinSpecs.Resolve(kind, input.RequireString("type"), input.RequireString("size"), input.GetString("length"));
+                    var type = input.RequireString("type");
+                    var size = isKey ? ReadKeySize(input, type) : input.RequireString("size");
+                    spec = KeyPinSpecs.Resolve(kind, type, size, input.GetString("length"));
                 }
                 catch (ArgumentException error)
                 {
@@ -247,6 +264,43 @@ public sealed class CompagoModule : IModuleContextAware
                         CommandResult.Ok($"已回读验证 {spec.Name}\n{destination}", new { step_path = destination, specification }));
             }
         };
+    }
+
+    private static ParameterSpec Dimension(string name, string description, bool required = true) =>
+        new() { Name = name, Type = ParamType.Double, Description = description, Required = required };
+
+    private static double ReadPositiveDimension(CommandContext input, string name)
+    {
+        if (!input.Has(name))
+            throw new ArgumentException($"缺少尺寸 {name}。");
+        var dimension = input.GetDouble(name);
+        if (!double.IsFinite(dimension) || dimension <= 0)
+            throw new ArgumentException($"{name} 必须是有限正数。");
+        return dimension;
+    }
+
+    private static string ReadDimensions(CommandContext input, params string[] names)
+    {
+        var missing = names.Where(name => !input.Has(name)).ToArray();
+        if (missing.Length > 0)
+            throw new ArgumentException($"缺少尺寸 {string.Join("、", missing)}。");
+        return string.Join("x", names.Select(name => ReadPositiveDimension(input, name).ToString("R", CultureInfo.InvariantCulture)));
+    }
+
+    private static string ReadKeySize(CommandContext input, string type)
+    {
+        var dimensions = KeyDimensions.Select(p => p.Name);
+        string[] used = type switch
+        {
+            "woodruff" => ["width_mm", "height_mm", "arc_diameter_mm"],
+            "tangential" or "tangential_reinforced" => ["shaft_diameter_mm"],
+            "spline" => ["teeth", "minor_diameter_mm", "major_diameter_mm", "width_mm"],
+            _ => ["width_mm", "height_mm"],
+        };
+        var unexpected = dimensions.Except(used).Where(input.Has).ToArray();
+        if (unexpected.Length > 0)
+            throw new ArgumentException($"{type} 不适用尺寸 {string.Join("、", unexpected)}。");
+        return ReadDimensions(input, used);
     }
 
     private static Task<CommandResult> ExportRingAsync(CommandContext input, IModuleEnvironment environment)
@@ -262,7 +316,14 @@ public sealed class CompagoModule : IModuleContextAware
     private static Task<CommandResult> ExportSealAsync(CommandContext input, IModuleEnvironment environment)
     {
         SealSpecs.Row row;
-        try { row = SealSpecs.Resolve(input.RequireString("type"), input.RequireString("size")); }
+        try
+        {
+            var type = input.RequireString("type");
+            var size = type.ToUpperInvariant() is "G" or "S" or "Y_PISTON"
+                ? ReadDimensions(input, "outer_mm", "inner_mm", "groove_length_mm")
+                : ReadDimensions(input, "inner_mm", "outer_mm", "groove_length_mm");
+            row = SealSpecs.Resolve(type, size);
+        }
         catch (ArgumentException error) { return Task.FromResult(CommandResult.Fail(error.Message)); }
         return ExportAsync(input, environment, row.Name, ["--build-seal-report", row.Type, row.Size],
             "正在生成密封圈并回读截面。", (destination, specification) =>
@@ -272,7 +333,11 @@ public sealed class CompagoModule : IModuleContextAware
     private static Task<CommandResult> ExportORingAsync(CommandContext input, IModuleEnvironment environment)
     {
         ORingSpecs.Row row;
-        try { row = ORingSpecs.Resolve(input.RequireString("series"), input.RequireString("size")); }
+        try
+        {
+            var size = ReadDimensions(input, "inner_mm", "cross_section_mm");
+            row = ORingSpecs.Resolve(input.RequireString("series"), size);
+        }
         catch (ArgumentException error) { return Task.FromResult(CommandResult.Fail(error.Message)); }
         return ExportAsync(input, environment, row.Name, ["--build-o-ring-report", row.Series, row.Size],
             "正在生成 O 型圈并回读尺寸。", (destination, specification) =>
@@ -331,9 +396,12 @@ public sealed class CompagoModule : IModuleContextAware
     private static Task<CommandResult> ExportHexNutAsync(CommandContext input, IModuleEnvironment environment)
     {
         HexNutSpecs.Spec spec;
+        string size;
         try
         {
-            spec = HexNutSpecs.Resolve(input.RequireString("size"), input.RequireString("type"));
+            size = HexNutSpecs.ThreadSize(ReadPositiveDimension(input, "diameter_mm"),
+                input.Has("pitch_mm") ? ReadPositiveDimension(input, "pitch_mm") : null);
+            spec = HexNutSpecs.Resolve(size, input.RequireString("type"));
         }
         catch (ArgumentException error)
         {
@@ -341,7 +409,7 @@ public sealed class CompagoModule : IModuleContextAware
         }
 
         return ExportAsync(input, environment, $"nut-{spec.Thread}-{spec.Type}",
-            ["--build-nut-report", input.RequireString("size"), spec.Type],
+            ["--build-nut-report", size, spec.Type],
             "正在生成六角螺母，并回读 STEP 校验实体和尺寸。",
             (destination, specification) => CommandResult.Ok(
                 FormattableString.Invariant($"已回读验证 {spec.Thread} 螺母，厚 {spec.Thickness:G29} mm、对边 {spec.AcrossFlats} mm\n{destination}"),
@@ -396,7 +464,8 @@ public sealed class CompagoModule : IModuleContextAware
         BearingSpecs.Spec spec;
         try
         {
-            spec = BearingSpecs.Resolve(input.RequireString("type"), input.RequireString("size"), input.RequireString("closure"));
+            var size = ReadDimensions(input, "bore_mm", "outside_mm", "width_mm");
+            spec = BearingSpecs.Resolve(input.RequireString("type"), size, input.RequireString("closure"));
         }
         catch (ArgumentException error)
         {

@@ -15,7 +15,7 @@
 ## 重建
 
 ```text
-compago.bearing.generate type=self_aligning_ball size=25x52x15 closure=open
-compago.bearing.generate type=spherical_roller size=25x52x18 closure=open
-compago.bearing.generate type=double_row_angular_contact_ball size=25x52x20.6 closure=open
+compago.bearing.generate type=self_aligning_ball bore_mm=25 outside_mm=52 width_mm=15 closure=open
+compago.bearing.generate type=spherical_roller bore_mm=25 outside_mm=52 width_mm=18 closure=open
+compago.bearing.generate type=double_row_angular_contact_ball bore_mm=25 outside_mm=52 width_mm=20.6 closure=open
 ```

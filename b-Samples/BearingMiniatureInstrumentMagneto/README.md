@@ -15,7 +15,7 @@
 ## 重建
 
 ```text
-compago.bearing.generate type=flanged_miniature_ball size=4x9x2.5 closure=open
-compago.bearing.generate type=instrument_precision_ball size=4x9x2.5 closure=open
-compago.bearing.generate type=magneto_e size=10x28x8 closure=open
+compago.bearing.generate type=flanged_miniature_ball bore_mm=4 outside_mm=9 width_mm=2.5 closure=open
+compago.bearing.generate type=instrument_precision_ball bore_mm=4 outside_mm=9 width_mm=2.5 closure=open
+compago.bearing.generate type=magneto_e bore_mm=10 outside_mm=28 width_mm=8 closure=open
 ```

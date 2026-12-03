@@ -18,10 +18,10 @@
 ## 重建
 
 ```text
-compago.fastener.nut size=M10 type=high
-compago.fastener.nut size=M10x1.25 type=high
-compago.fastener.nut size=M10 type=flange
-compago.fastener.nut size=M10x1.25 type=flange
-compago.fastener.nut size=M10 type=nylon
-compago.fastener.nut size=M10x1.25 type=nylon
+compago.fastener.nut diameter_mm=10 type=high
+compago.fastener.nut diameter_mm=10 pitch_mm=1.25 type=high
+compago.fastener.nut diameter_mm=10 type=flange
+compago.fastener.nut diameter_mm=10 pitch_mm=1.25 type=flange
+compago.fastener.nut diameter_mm=10 type=nylon
+compago.fastener.nut diameter_mm=10 pitch_mm=1.25 type=nylon
 ```

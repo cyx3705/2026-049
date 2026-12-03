@@ -332,7 +332,6 @@ internal static class BearingSpecs
     ];
 
     internal static string[] Types() => Families.Select(family => family.Type).ToArray();
-    internal static string[] Sizes() => Families.SelectMany(family => family.Sizes).Select(row => row.Size).Distinct().ToArray();
     internal static string[] ClosureIds() => Families.SelectMany(family => family.Closures).Select(closure => closure.Id).Distinct().ToArray();
 
     internal static Spec Resolve(string type, string size, string closure)

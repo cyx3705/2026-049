@@ -15,7 +15,7 @@
 ## 重建
 
 ```text
-compago.bearing.generate type=needle_roller_rna size=25x37x17 closure=open
-compago.bearing.generate type=needle_roller_hk size=25x32x12 closure=open
-compago.bearing.generate type=needle_roller_k size=25x30x17 closure=open
+compago.bearing.generate type=needle_roller_rna bore_mm=25 outside_mm=37 width_mm=17 closure=open
+compago.bearing.generate type=needle_roller_hk bore_mm=25 outside_mm=32 width_mm=12 closure=open
+compago.bearing.generate type=needle_roller_k bore_mm=25 outside_mm=30 width_mm=17 closure=open
 ```

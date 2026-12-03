@@ -15,42 +15,42 @@ compago.support.twin_bearing shaft_diameter_mm=25 spacing_mm=84
 ## 从 Vulcan 生成轴承
 
 ```text
-compago.bearing.generate type=deep_groove_ball size=25x52x15 closure=shield
-compago.bearing.generate type=angular_contact_ball size=25x52x15 closure=open
-compago.bearing.generate type=cylindrical_roller size=25x52x15 closure=open
-compago.bearing.generate type=tapered_roller size=25x52x16.25 closure=open
-compago.bearing.generate type=thrust_ball size=25x42x11 closure=open
-compago.bearing.generate type=needle_roller size=25x42x17 closure=open
-compago.bearing.generate type=needle_roller_rna size=25x37x17 closure=open
-compago.bearing.generate type=needle_roller_hk size=25x32x12 closure=open
-compago.bearing.generate type=needle_roller_k size=25x30x17 closure=open
-compago.bearing.generate type=self_aligning_ball size=25x52x15 closure=open
-compago.bearing.generate type=spherical_roller size=25x52x18 closure=open
-compago.bearing.generate type=double_row_angular_contact_ball size=25x52x20.6 closure=open
-compago.bearing.generate type=thrust_cylindrical_roller size=25x42x11 closure=open
-compago.bearing.generate type=thrust_needle_roller size=25x42x4 closure=open
-compago.bearing.generate type=thrust_spherical_roller size=60x130x42 closure=open
-compago.bearing.generate type=double_row_deep_groove_ball size=25x52x18 closure=open
-compago.bearing.generate type=cylindrical_roller_nn size=100x140x40 closure=open
-compago.bearing.generate type=cylindrical_roller_nnu size=100x140x40 closure=open
-compago.bearing.generate type=flanged_miniature_ball size=4x9x2.5 closure=open
-compago.bearing.generate type=instrument_precision_ball size=4x9x2.5 closure=open
-compago.bearing.generate type=instrument_precision_roller size=4x9x2.5 closure=open
-compago.bearing.generate type=magneto_e size=10x28x8 closure=open
-compago.bearing.generate type=magneto_en size=10x28x8 closure=open
+compago.bearing.generate type=deep_groove_ball bore_mm=25 outside_mm=52 width_mm=15 closure=shield
+compago.bearing.generate type=angular_contact_ball bore_mm=25 outside_mm=52 width_mm=15 closure=open
+compago.bearing.generate type=cylindrical_roller bore_mm=25 outside_mm=52 width_mm=15 closure=open
+compago.bearing.generate type=tapered_roller bore_mm=25 outside_mm=52 width_mm=16.25 closure=open
+compago.bearing.generate type=thrust_ball bore_mm=25 outside_mm=42 width_mm=11 closure=open
+compago.bearing.generate type=needle_roller bore_mm=25 outside_mm=42 width_mm=17 closure=open
+compago.bearing.generate type=needle_roller_rna bore_mm=25 outside_mm=37 width_mm=17 closure=open
+compago.bearing.generate type=needle_roller_hk bore_mm=25 outside_mm=32 width_mm=12 closure=open
+compago.bearing.generate type=needle_roller_k bore_mm=25 outside_mm=30 width_mm=17 closure=open
+compago.bearing.generate type=self_aligning_ball bore_mm=25 outside_mm=52 width_mm=15 closure=open
+compago.bearing.generate type=spherical_roller bore_mm=25 outside_mm=52 width_mm=18 closure=open
+compago.bearing.generate type=double_row_angular_contact_ball bore_mm=25 outside_mm=52 width_mm=20.6 closure=open
+compago.bearing.generate type=thrust_cylindrical_roller bore_mm=25 outside_mm=42 width_mm=11 closure=open
+compago.bearing.generate type=thrust_needle_roller bore_mm=25 outside_mm=42 width_mm=4 closure=open
+compago.bearing.generate type=thrust_spherical_roller bore_mm=60 outside_mm=130 width_mm=42 closure=open
+compago.bearing.generate type=double_row_deep_groove_ball bore_mm=25 outside_mm=52 width_mm=18 closure=open
+compago.bearing.generate type=cylindrical_roller_nn bore_mm=100 outside_mm=140 width_mm=40 closure=open
+compago.bearing.generate type=cylindrical_roller_nnu bore_mm=100 outside_mm=140 width_mm=40 closure=open
+compago.bearing.generate type=flanged_miniature_ball bore_mm=4 outside_mm=9 width_mm=2.5 closure=open
+compago.bearing.generate type=instrument_precision_ball bore_mm=4 outside_mm=9 width_mm=2.5 closure=open
+compago.bearing.generate type=instrument_precision_roller bore_mm=4 outside_mm=9 width_mm=2.5 closure=open
+compago.bearing.generate type=magneto_e bore_mm=10 outside_mm=28 width_mm=8 closure=open
+compago.bearing.generate type=magneto_en bore_mm=10 outside_mm=28 width_mm=8 closure=open
 ```
 
-`type`、`size`、`closure` 都是离散选项。深沟球有开式、双面防尘盖、双面密封。其他截面均收录开式。输出为 STEP AP242 装配。[规格表和几何范围](b-Office/现行约定.md#轴承离散规格)
+`type` 选择截面族。`bore_mm`、`outside_mm`、`width_mm` 分别填写内径、主体外径和装配轴向尺寸，按目录校验组合。深沟球有开式、双面防尘盖、双面密封。其他截面均收录开式。输出为 STEP AP242 装配。[规格表和几何范围](b-Office/现行约定.md#轴承离散规格)
 
 Aurora 的 Compago 只读目录页按分类列出指令、参数和输出。
 
 ```text
-compago.fastener.nut size=M10x1.25 type=thin
-compago.fastener.nut size=M0.6 type=micro
-compago.fastener.nut size=M10x1.25 type=flange
+compago.fastener.nut diameter_mm=10 pitch_mm=1.25 type=thin
+compago.fastener.nut diameter_mm=0.6 type=micro
+compago.fastener.nut diameter_mm=10 pitch_mm=1.25 type=flange
 ```
 
-螺距随 `size` 规格选择，`M10` 为粗牙，`M10x1.25` 为细牙。`type` 可选普通、薄型、微型、2 型加高、六角法兰面和尼龙锁紧。尼龙锁紧型的本体和尼龙圈一起导出为两实体装配。选项来源与模型范围见[现行约定](b-Office/现行约定.md)。
+用 `diameter_mm` 输入公称直径，按需用 `pitch_mm` 指定螺距，省略螺距时选粗牙。`type` 可选普通、薄型、微型、2 型加高、六角法兰面和尼龙锁紧。尼龙锁紧型的本体和尼龙圈一起导出为两实体装配。选项来源与模型范围见[现行约定](b-Office/现行约定.md)。
 
 ## 从 Vulcan 生成 Toolbox 平垫圈与锁紧垫圈
 
@@ -83,9 +83,9 @@ compago.fastener.ring type=wire_lock size=100
 ## 从 Vulcan 生成往复运动密封圈
 
 ```text
-compago.seal.generate type=FC size=40x48x5
-compago.seal.generate type=Y_rod size=40x50x6.3
-compago.seal.generate type=S size=40x32x10
+compago.seal.generate type=FC inner_mm=40 outer_mm=48 groove_length_mm=5
+compago.seal.generate type=Y_rod inner_mm=40 outer_mm=50 groove_length_mm=6.3
+compago.seal.generate type=S inner_mm=32 outer_mm=40 groove_length_mm=10
 ```
 
 在 Compago 页选择「密封件」。型式与安装规格共同确定自由状态截面。[七种截面与 STEP 样件](b-Samples/SealFamilies/README.md) · [尺寸依据](b-Office/现行约定.md#往复运动密封圈)
@@ -93,11 +93,11 @@ compago.seal.generate type=S size=40x32x10
 ## 从 Vulcan 生成 O 型圈
 
 ```text
-compago.seal.o_ring series=G size=25x2.65
-compago.seal.o_ring series=A size=16x3.55
+compago.seal.o_ring series=G inner_mm=25 cross_section_mm=2.65
+compago.seal.o_ring series=A inner_mm=16 cross_section_mm=3.55
 ```
 
-`series` 选择 A 或 G 系列，`size` 选择公称内径 × 线径，单位 mm。指令位于「密封件」分类，输出自由状态的单实体 STEP AP242 并回读尺寸。[规格与验收](b-Office/现行约定.md#o-型圈离散规格)
+`series` 选择 A 或 G 系列，`inner_mm` 和 `cross_section_mm` 分别输入公称内径和线径。指令位于「密封件」分类，输出自由状态的单实体 STEP AP242 并回读尺寸。[规格与验收](b-Office/现行约定.md#o-型圈离散规格)
 
 ## 从 Vulcan 生成螺钉与螺栓
 
@@ -122,13 +122,13 @@ compago.fastener.washer size=M8 type=spring
 ## 从 Vulcan 生成键与销
 
 ```text
-compago.fastener.key type=parallel_a size=8x7 length=40
-compago.fastener.key type=spline size=6x23x26x6 length=30
-compago.fastener.key type=woodruff size=4x7.5x19
+compago.fastener.key type=parallel_a width_mm=8 height_mm=7 length=40
+compago.fastener.key type=spline teeth=6 minor_diameter_mm=23 major_diameter_mm=26 width_mm=6 length=30
+compago.fastener.key type=woodruff width_mm=4 height_mm=7.5 arc_diameter_mm=19
 compago.fastener.pin type=cylindrical size=6 length=30
 ```
 
-两条指令覆盖 SOLIDWORKS 2025 GB 库「键和销」的十个目录。矩形外花键按齿数×小径×大径×齿宽选截面，再选齿长。半月形键和切向键由规格确定全部尺寸。型式、标准版本、长度基准及几何简化见[键销规格约定](b-Office/现行约定.md#键与销离散规格)，样件按型式列在[STEP 回读索引](b-Samples/KeyPinFamilies/README.md)。
+两条指令覆盖 SOLIDWORKS 2025 GB 库「键和销」的十个目录。矩形外花键分别填写齿数、小径、大径和单齿宽度，再选齿长。半月形键和切向键由规格确定全部尺寸。型式、标准版本、长度基准及几何简化见[键销规格约定](b-Office/现行约定.md#键与销离散规格)，样件按型式列在[STEP 回读索引](b-Samples/KeyPinFamilies/README.md)。
 
 ## 从 Vulcan 生成铝型材
 

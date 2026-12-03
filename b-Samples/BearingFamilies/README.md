@@ -28,10 +28,10 @@ STEP AP242 保留内外圈、保持架、滚珠组和盖件的装配层级。滚
 ## 重建
 
 ```text
-compago.bearing.generate type=deep_groove_ball size=10x26x8 closure=open
-compago.bearing.generate type=deep_groove_ball size=25x52x15 closure=open
-compago.bearing.generate type=deep_groove_ball size=25x52x15 closure=shield
-compago.bearing.generate type=deep_groove_ball size=25x52x15 closure=seal
-compago.bearing.generate type=angular_contact_ball size=25x52x15 closure=open
-compago.bearing.generate type=cylindrical_roller size=25x52x15 closure=open
+compago.bearing.generate type=deep_groove_ball bore_mm=10 outside_mm=26 width_mm=8 closure=open
+compago.bearing.generate type=deep_groove_ball bore_mm=25 outside_mm=52 width_mm=15 closure=open
+compago.bearing.generate type=deep_groove_ball bore_mm=25 outside_mm=52 width_mm=15 closure=shield
+compago.bearing.generate type=deep_groove_ball bore_mm=25 outside_mm=52 width_mm=15 closure=seal
+compago.bearing.generate type=angular_contact_ball bore_mm=25 outside_mm=52 width_mm=15 closure=open
+compago.bearing.generate type=cylindrical_roller bore_mm=25 outside_mm=52 width_mm=15 closure=open
 ```

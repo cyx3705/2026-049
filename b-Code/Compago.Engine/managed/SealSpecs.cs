@@ -27,7 +27,6 @@ internal static class SealSpecs
     }
 
     internal static string[] Types() => Data.Rows.Select(r => r.Type).Distinct().ToArray();
-    internal static string[] Sizes() => Data.Rows.Select(r => r.Size).Distinct().ToArray();
 
     internal static Row Resolve(string type, string size)
     {

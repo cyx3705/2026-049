@@ -13,7 +13,7 @@
 ## 重建
 
 ```text
-compago.bearing.generate type=tapered_roller size=25x52x16.25 closure=open
-compago.bearing.generate type=thrust_ball size=25x42x11 closure=open
-compago.bearing.generate type=needle_roller size=25x42x17 closure=open
+compago.bearing.generate type=tapered_roller bore_mm=25 outside_mm=52 width_mm=16.25 closure=open
+compago.bearing.generate type=thrust_ball bore_mm=25 outside_mm=42 width_mm=11 closure=open
+compago.bearing.generate type=needle_roller bore_mm=25 outside_mm=42 width_mm=17 closure=open
 ```

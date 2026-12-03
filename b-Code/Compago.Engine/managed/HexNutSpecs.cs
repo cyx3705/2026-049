@@ -110,6 +110,14 @@ internal static class HexNutSpecs
     internal static string[] Sizes() => Choices.Select(choice => choice.Name).ToArray();
     internal static string[] Types() => ["A", "B", "C", "thin", "micro", .. Families.Keys];
 
+    internal static string ThreadSize(double diameter, double? pitch)
+    {
+        var nominal = FormattableString.Invariant($"M{diameter:R}");
+        if (pitch is null || Rows.Any(row => (double)row.Diameter == diameter && (double)row.CoarsePitch == pitch.Value))
+            return nominal;
+        return FormattableString.Invariant($"{nominal}x{pitch.Value:R}");
+    }
+
     internal static Spec Resolve(string size, string type)
     {
         var choice = Array.Find(Choices, candidate => candidate.Name.Equals(size, StringComparison.OrdinalIgnoreCase))
@@ -128,7 +136,7 @@ internal static class HexNutSpecs
             {
                 var sizes = Choices.Where(candidate => family.Rows.Any(item => item.Diameter == candidate.Row.Diameter
                     && (candidate.Pitch == candidate.Row.CoarsePitch ? item.Coarse : item.FinePitches.Contains(candidate.Pitch))));
-                throw new ArgumentException($"type={type} 没有 {choice.Name} 规格。可选 size：{string.Join("、", sizes.Select(item => item.Name))}。");
+                throw new ArgumentException($"type={type} 没有 {choice.Name} 规格。目录螺纹可选 {string.Join("、", sizes.Select(item => item.Name))}。");
             }
 
             string familyStandard = fine ? family.FineStandard : family.CoarseStandard;
@@ -151,7 +159,8 @@ internal static class HexNutSpecs
             throw new ArgumentException($"GB/T 41-2016 没有 {row.Size} C 级规格。");
 
         if (type == "C" && fine)
-            throw new ArgumentException($"GB/T 41-2016 C 级使用粗牙。请选 size={row.Size}。");
+            throw new ArgumentException(FormattableString.Invariant(
+                $"GB/T 41-2016 C 级使用粗牙。请填 diameter_mm={row.Diameter:G29} 并省略 pitch_mm。"));
 
         if (type == "thin")
         {

@@ -15,7 +15,7 @@
 ## 重建
 
 ```text
-compago.bearing.generate type=thrust_cylindrical_roller size=25x42x11 closure=open
-compago.bearing.generate type=thrust_needle_roller size=25x42x4 closure=open
-compago.bearing.generate type=thrust_spherical_roller size=60x130x42 closure=open
+compago.bearing.generate type=thrust_cylindrical_roller bore_mm=25 outside_mm=42 width_mm=11 closure=open
+compago.bearing.generate type=thrust_needle_roller bore_mm=25 outside_mm=42 width_mm=4 closure=open
+compago.bearing.generate type=thrust_spherical_roller bore_mm=60 outside_mm=130 width_mm=42 closure=open
 ```
