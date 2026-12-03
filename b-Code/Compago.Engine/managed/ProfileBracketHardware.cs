@@ -14,6 +14,7 @@ internal sealed class ProfileBracketHardware
     private readonly Fastener[] fasteners;
 
     internal Assembly Root { get; }
+    internal string ScrewDesignation => screw.Designation;
 
     internal ProfileBracketHardware(Geometry geometry, Model model, Shape bracket, Hardware fit)
     {

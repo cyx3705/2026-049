@@ -168,6 +168,17 @@ try
         return 0;
     }
 
+    if (args is ["--build-machine-frame-report", var frameLength, var frameWidth, var frameHeight, var frameMode,
+        var framePitch, var frameRatio, .. var frameOutput] && frameOutput.Length is 2 or 3)
+    {
+        var frameScrewHead = frameOutput.Length == 3 ? frameOutput[0] : ProfileMachineFrameSpecs.Countersunk;
+        var layout = ProfileMachineFrameSpecs.Resolve(Parse(frameLength), Parse(frameWidth), Parse(frameHeight),
+            frameMode, framePitch == "-" ? null : Parse(framePitch), frameRatio == "-" ? null : Parse(frameRatio),
+            frameScrewHead);
+        File.WriteAllText(frameOutput[^1], JsonSerializer.Serialize(ProfileMachineFrame.WriteVerifiedStep(layout, frameOutput[^2])));
+        return 0;
+    }
+
     Console.Error.WriteLine("       Compago --build-key-pin-report <key|pin> <type> <size> <length|-> <path.step> <report.json>");
     Console.Error.WriteLine("Usage: Compago --verify <directory>");
     Console.Error.WriteLine("       Compago --render-step <model.step> <new-output-directory> <true|false>");
@@ -181,6 +192,7 @@ try
     Console.Error.WriteLine("       Compago --build-bracket-kit-report <model> <gb|eu> <path.step> <report.json>");
     Console.Error.WriteLine("       Compago --build-profile-t-nut-report <gb|eu> <series> <slot-mm> <thread-mm> <path.step> <report.json>");
     Console.Error.WriteLine("       Compago --build-leveling-foot-report <base-diameter-mm> <thread-mm> <thread-length-mm> <path.step> <report.json>");
+    Console.Error.WriteLine("       Compago --build-machine-frame-report <length-mm> <width-mm> <height-mm> <mode> <bay-length-mm|-> <bay-ratio|-> [countersunk|cap] <path.step> <report.json>");
     return 2;
 }
 catch (Exception error)

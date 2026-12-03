@@ -12,40 +12,12 @@ internal static class AluminumProfile
     internal static object WriteVerifiedStep(AluminumProfileSpecs.Section section, double length, string path)
     {
         var domestic = section.Id == AluminumProfileSpecs.GbSection;
-        var halfThroat = section.SlotMm / 2;
-        // One half of the +Y slot, from the outside face to the floor. The opposite
-        // half and the other three slots follow by reflection and quarter turns.
-        Position[] halfSlot = domestic
-            ? [new(halfThroat, 20), new(halfThroat, 16.5), new(7, 16.5), new(7, 9.5),
-                new(halfThroat, 9.5), new(halfThroat, 6.5)]
-            : [new(5.1, 20), new(5.1, 19), new(halfThroat, 19), new(halfThroat, 15.5),
-                new(6.3, 15.5), new(6.3, 17.2), new(7.3, 18.2), new(9.2, 18.2),
-                new(10.2, 17.2), new(10.2, 11.6), new(4.6, 6)];
-        Position[] slot = [..halfSlot, ..halfSlot.Reverse().Select(point => point with { X = -point.X })];
-
+        var slot = SlotOutline(section, domestic);
+        var cornerCenter = domestic ? GbCornerBoreOffset : EuCornerPocketCenter;
         using var geometry = new Geometry();
         using var document = new StepDocument();
-        var shape = RoundedSquare(geometry, 0, 0, HalfWidth, section.CornerRadiusMm, 0, length);
-        var toolLength = length + 2;
-        var cornerCenter = domestic ? GbCornerBoreOffset : EuCornerPocketCenter;
-        for (var turn = 0; turn < 4; turn++)
-        {
-            var toolOutline = slot.Select(point => point.Y == HalfWidth ? point with { Y = HalfWidth + 1 } : point)
-                .Select(point => Rotate(point, turn));
-            var tool = geometry.Prism(toolOutline.SelectMany(point => new[] { point.X, point.Y, -1.0 }).ToArray(),
-                0, 0, toolLength);
-            shape = geometry.Cut(shape, tool);
-
-            var corner = Rotate(new(cornerCenter, cornerCenter), turn);
-            var cavity = domestic
-                ? geometry.Cylinder(2 * GbCornerBoreRadius, -1, toolLength, corner.X, corner.Y)
-                : RoundedSquare(geometry, corner.X, corner.Y, EuCornerPocketHalfWidth, EuCornerPocketRadius, -1, toolLength);
-            shape = geometry.Cut(shape, cavity);
-        }
-        shape = geometry.Cut(shape, geometry.Cylinder(section.BoreMm, -1, toolLength));
-
-        using var unified = new Shape(Native.UnifyFaces(shape));
-        Native.Check(Native.DefinePart(document, section.Model, unified));
+        var shape = BuildStandardShape(geometry, section, length, domestic, slot, cornerCenter);
+        Native.Check(Native.DefinePart(document, section.Model, shape));
         Native.Check(Native.Write(document, path));
 
         using var tree = new StepTree(path);
@@ -100,6 +72,50 @@ internal static class AluminumProfile
                 volume_mm3 = Round(volume), solid_count = 1,
             },
         };
+    }
+
+    internal static Shape BuildStandardShape(Geometry geometry, string section, double length)
+    {
+        var spec = AluminumProfileSpecs.Resolve(section, length);
+        var domestic = spec.Id == AluminumProfileSpecs.GbSection;
+        return BuildStandardShape(geometry, spec, length, domestic, SlotOutline(spec, domestic),
+            domestic ? GbCornerBoreOffset : EuCornerPocketCenter);
+    }
+
+    private static Shape BuildStandardShape(Geometry geometry, AluminumProfileSpecs.Section section,
+        double length, bool domestic, Position[] slot, double cornerCenter)
+    {
+        var shape = RoundedSquare(geometry, 0, 0, HalfWidth, section.CornerRadiusMm, 0, length);
+        var toolLength = length + 2;
+        for (var turn = 0; turn < 4; turn++)
+        {
+            var toolOutline = slot.Select(point => point.Y == HalfWidth ? point with { Y = HalfWidth + 1 } : point)
+                .Select(point => Rotate(point, turn));
+            var tool = geometry.Prism(toolOutline.SelectMany(point => new[] { point.X, point.Y, -1.0 }).ToArray(),
+                0, 0, toolLength);
+            shape = geometry.Cut(shape, tool);
+
+            var corner = Rotate(new(cornerCenter, cornerCenter), turn);
+            var cavity = domestic
+                ? geometry.Cylinder(2 * GbCornerBoreRadius, -1, toolLength, corner.X, corner.Y)
+                : RoundedSquare(geometry, corner.X, corner.Y, EuCornerPocketHalfWidth, EuCornerPocketRadius, -1, toolLength);
+            shape = geometry.Cut(shape, cavity);
+        }
+        return geometry.UnifyFaces(geometry.Cut(shape, geometry.Cylinder(section.BoreMm, -1, toolLength)));
+    }
+
+    private static Position[] SlotOutline(AluminumProfileSpecs.Section section, bool domestic)
+    {
+        var halfThroat = section.SlotMm / 2;
+        // One half of the +Y slot, from the outside face to the floor. The opposite
+        // half and the other three slots follow by reflection and quarter turns.
+        Position[] halfSlot = domestic
+            ? [new(halfThroat, 20), new(halfThroat, 16.5), new(7, 16.5), new(7, 9.5),
+                new(halfThroat, 9.5), new(halfThroat, 6.5)]
+            : [new(5.1, 20), new(5.1, 19), new(halfThroat, 19), new(halfThroat, 15.5),
+                new(6.3, 15.5), new(6.3, 17.2), new(7.3, 18.2), new(9.2, 18.2),
+                new(10.2, 17.2), new(10.2, 11.6), new(4.6, 6)];
+        return [..halfSlot, ..halfSlot.Reverse().Select(point => point with { X = -point.X })];
     }
 
     private static Shape RoundedSquare(Geometry geometry, double x, double y, double halfWidth, double radius,

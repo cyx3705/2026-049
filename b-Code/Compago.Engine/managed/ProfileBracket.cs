@@ -7,9 +7,8 @@ internal static class ProfileBracket
     private const double Probe = 0.05;
     private const double Tolerance = 0.002;
 
-    internal static object WriteVerifiedStep(Model model, string path, Mount? mount = null)
+    internal static Shape Build(Geometry geometry, Model model)
     {
-        using var geometry = new Geometry();
         var left = -model.Width / 2;
         var foot = geometry.Box(left, 0, 0, model.Width, model.Foot.Length, model.Web);
         var upright = geometry.Box(left, 0, 0, model.Width, model.Web, model.Upright.Length);
@@ -20,7 +19,13 @@ internal static class ProfileBracket
         shape = FinishLeg(geometry, shape, model.Upright, model, true);
         using var unified = new Shape(Native.UnifyFaces(shape));
         // Face the open side toward the renderer's front view. The mounting planes still meet at the origin.
-        var oriented = geometry.Reorient(unified, 0, 0, 1, Math.PI);
+        return geometry.Reorient(unified, 0, 0, 1, Math.PI);
+    }
+
+    internal static object WriteVerifiedStep(Model model, string path, Mount? mount = null)
+    {
+        using var geometry = new Geometry();
+        var oriented = Build(geometry, model);
         var hardware = mount is null ? null : new ProfileBracketHardware(geometry, model, oriented, mount.Fasteners);
         if (hardware is null)
         {
@@ -63,6 +68,7 @@ internal static class ProfileBracket
         var footReading = ReadLeg(readback, model.Foot, model, "foot", "-Y", 1);
         var uprightReading = ReadLeg(turned, model.Upright, model, "upright", "+Z", -1);
         var ribProbe = Math.Min(model.Foot.Length, model.Upright.Length) / 4;
+        var left = -model.Width / 2;
         CheckMaterial(readback, left + model.Rib / 2, ribProbe, ribProbe, model.RibSide <= 0);
         CheckMaterial(readback, -left - model.Rib / 2, ribProbe, ribProbe, model.RibSide >= 0);
 

@@ -49,6 +49,7 @@
     <Compile Include="..\Compago.Engine\managed\ProfileBracketSpecs.cs" Link="ProfileBracketSpecs.cs" />
     <Compile Include="..\Compago.Engine\managed\ProfileTNutSpecs.cs" Link="ProfileTNutSpecs.cs" />
     <Compile Include="..\Compago.Engine\managed\LevelingFootSpecs.cs" Link="LevelingFootSpecs.cs" />
+    <Compile Include="..\Compago.Engine\managed\ProfileMachineFrameSpecs.cs" Link="ProfileMachineFrameSpecs.cs" />
     <Compile Include="..\Compago.Engine\managed\RenderViews.cs" Link="RenderViews.cs" />
     <Compile Include="..\Compago.Engine\managed\EngineWorker.cs" Link="EngineWorker.cs" />
     <None Include="$(CompagoRuntimeRoot)\**\*" Condition="'$(CompagoRuntimeRoot)' != ''"

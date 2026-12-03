@@ -32,9 +32,11 @@ internal static class Verification
             remaining.RemoveAt(index);
             matched.Add(node);
             if (definitions.TryGetValue(item.Definition, out int existing))
+            {
                 Require(existing == node.DefinitionId, $"STEP flattened a reused definition at {item.Path}.");
-            else
-                definitions.Add(item.Definition, node.DefinitionId);
+                continue;
+            }
+            definitions.Add(item.Definition, node.DefinitionId);
 
             if (item.Definition is Part part)
             {

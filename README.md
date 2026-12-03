@@ -166,6 +166,15 @@ compago.profile.leveling_foot base_diameter_mm=60 thread_mm=12 thread_length_mm=
 
 输入底盘直径、公制螺纹直径和螺纹段长度，输出圆盘万向地脚 STEP AP242。装配含底盘、防滑垫、球头螺杆和锁紧螺母。实际安装端按端板或螺纹嵌件的螺纹选型。[地脚规格和图纸](b-Office/现行约定.md#型材地脚)
 
+## 从 Vulcan 生成型材机台
+
+```text
+compago.profile.machine_frame length_mm=2100 width_mm=850 height_mm=900 mode=fixed_bay
+compago.profile.machine_frame length_mm=2100 width_mm=850 height_mm=900 mode=proportional tabletop_screw_head=cap
+```
+
+外包长宽高以毫米输入，两种模式都自动加一块外沿齐平的 12 mm 桌板。每根立柱正上方有一个紧固点，`tabletop_screw_head` 默认是 `countersunk`，用 M8×25 锥形沉头螺钉。选 `cap` 时用 M8×16 圆柱头螺钉及平底沉孔。两种螺钉头顶均比桌面低 1 mm。总高量到桌板上表面。每条纵向格线两侧各设一条立柱和一个调平脚，上下两层纵横梁每个端头均带角码及紧固件。定格长默认按 800 mm 排格，定比例默认用横向柱距的 1.5 倍作为目标格长再等分。示例分别生成 8 脚和 6 脚。STEP 回执带桌板及孔尺寸、脚位、实际格距、紧固件数量和型材下料表。[机台尺寸规则](b-Office/现行约定.md#型材机台)
+
 ## 渲染标件三视图和轴测图
 
 ```text

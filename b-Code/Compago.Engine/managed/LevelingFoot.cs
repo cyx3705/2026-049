@@ -2,7 +2,7 @@ namespace Compago;
 
 internal static class LevelingFoot
 {
-    private const string Pad = "GripPad-NBR";
+    internal const string Pad = "GripPad-NBR";
     private const string Housing = "SwivelBase-PA";
     private const string Stud = "ThreadedBallStud";
     private const string Locknut = "HexLocknut";
@@ -11,10 +11,9 @@ internal static class LevelingFoot
     private const double SocketClearance = 0.12;
     private const double Tolerance = 0.0001;
 
-    internal static object WriteVerifiedStep(LevelingFootSpecs.Spec spec, string path)
+    internal static Assembly Build(Geometry geometry, LevelingFootSpecs.Spec spec, double? locknutSeatZ = null)
     {
-        using var geometry = new Geometry();
-        var nut = HexNutSpecs.Resolve(FormattableString.Invariant($"M{spec.Thread}"), "A");
+        var nut = ResolveNut(spec);
         var foot = spec.Foot;
         const double padTop = LevelingFootSpecs.PadHeight;
         var ballCenter = foot.Height - BallRadius * 0.65;
@@ -22,11 +21,24 @@ internal static class LevelingFoot
         var housing = BuildHousing(geometry, foot, ballCenter);
         var stud = BuildStud(geometry, spec, padTop + ballCenter - spec.ThreadZ, (double)nut.Pitch);
         var locknut = HexNut.BuildMetalBody(geometry, nut);
-        var root = new Assembly(spec.Id,
+        var locknutZ = locknutSeatZ is { } seat ? seat - (double)nut.Thickness : spec.ThreadZ;
+        if (locknutZ < spec.ThreadZ || locknutZ + (double)nut.Thickness > spec.Height)
+            throw new ArgumentOutOfRangeException(nameof(locknutSeatZ), "锁紧螺母须位于螺纹段内。");
+        return new Assembly(spec.Id,
             new(new Part(Pad, pad)),
             new(new Part(Housing, housing), new(Z: padTop)),
             new(new Part(Stud, stud), new(Z: spec.ThreadZ)),
-            new(new Part(Locknut, locknut), new(Z: spec.ThreadZ)));
+            new(new Part(Locknut, locknut), new(Z: locknutZ)));
+    }
+
+    private static HexNutSpecs.Spec ResolveNut(LevelingFootSpecs.Spec spec) =>
+        HexNutSpecs.Resolve(FormattableString.Invariant($"M{spec.Thread}"), "A");
+
+    internal static object WriteVerifiedStep(LevelingFootSpecs.Spec spec, string path)
+    {
+        using var geometry = new Geometry();
+        var nut = ResolveNut(spec);
+        var root = Build(geometry, spec);
         BearingModel.WriteStep(root, path);
 
         using var tree = new StepTree(path);
@@ -45,10 +57,10 @@ internal static class LevelingFoot
         var bore = nutReadback.DiameterAt(nutHeight / 2);
         var height = nodes[3].World.Z + studTop - ground;
         Match(ground, 0, "接地面 Z");
-        Match(padHeight, padTop, "防滑垫厚度");
-        Match(baseHeight, foot.Height, "底盘高度");
-        Match(width, foot.Diameter, "底盘 X 向直径");
-        Match(depth, foot.Diameter, "底盘 Y 向直径");
+        Match(padHeight, LevelingFootSpecs.PadHeight, "防滑垫厚度");
+        Match(baseHeight, spec.Foot.Height, "底盘高度");
+        Match(width, spec.Foot.Diameter, "底盘 X 向直径");
+        Match(depth, spec.Foot.Diameter, "底盘 Y 向直径");
         Match(studTop, spec.Length, "螺纹段长度");
         Match(threadDiameter, spec.Thread, "螺纹外径");
         Match(bore, spec.Thread, "锁紧螺母孔包络");

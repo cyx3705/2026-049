@@ -66,7 +66,7 @@ static async Task TestHostLoadsPackage()
             "宿主没有接上模块：" + string.Join("；", module.GetProperty("attachFailures").EnumerateArray().Select(item => item.GetString()))
             + "；诊断：" + string.Join("；", reply.GetProperty("diagnostics").EnumerateArray().Select(item => item.GetString())));
         Equal(CompagoIdentity.Name, module.GetProperty("name").GetString());
-        Equal(18, module.GetProperty("commandCount").GetInt32());
+        Equal(19, module.GetProperty("commandCount").GetInt32());
 
         var page = (await ReadPageProtocol(archive, "compago.ui.describe")).GetProperty("pages")[0];
         Equal(CompagoIdentity.Domain, page.GetProperty("id").GetString());
@@ -129,7 +129,7 @@ static async Task TestHostLoadsPackage()
         await ExpectRejection(archive, "compago.seal.o_ring series=G inner_mm=25 cross_section_mm=-2.65", "必须是有限正数");
         await ExpectRejection(archive, "compago.seal.o_ring series=G inner_mm=16 cross_section_mm=3.55", "G 系列未收录");
         var profiles = await ReadPageProtocol(archive, "compago.ui.data category=型材");
-        Equal(4, profiles.GetArrayLength());
+        Equal(5, profiles.GetArrayLength());
         Equal("铝型材", profiles[0].GetProperty("title").GetString());
         Equal("compago.profile.aluminum", profiles[0].GetProperty("command").GetString());
         Equal("section, length_mm", profiles[0].GetProperty("parameters").GetString());
@@ -142,6 +142,13 @@ static async Task TestHostLoadsPackage()
         Equal("地脚", profiles[3].GetProperty("title").GetString());
         Equal("compago.profile.leveling_foot", profiles[3].GetProperty("command").GetString());
         Equal("base_diameter_mm, thread_mm, thread_length_mm", profiles[3].GetProperty("parameters").GetString());
+        Equal("机台", profiles[4].GetProperty("title").GetString());
+        Equal("compago.profile.machine_frame", profiles[4].GetProperty("command").GetString());
+        Equal("length_mm, width_mm, height_mm, mode, bay_length_mm, bay_ratio, tabletop_screw_head", profiles[4].GetProperty("parameters").GetString());
+        await ExpectRejection(archive, "compago.profile.machine_frame length_mm=2100 width_mm=850 height_mm=900 tabletop_screw_head=round", "tabletop_screw_head");
+        await ExpectRejection(archive, "compago.profile.machine_frame length_mm=350 width_mm=850 height_mm=900", "400–6000");
+        await ExpectRejection(archive, "compago.profile.machine_frame length_mm=2100 width_mm=850 height_mm=900 mode=fixed_bay bay_ratio=1.5", "请省略 bay_ratio");
+        await ExpectRejection(archive, "compago.profile.machine_frame length_mm=2100 width_mm=850 height_mm=900 mode=proportional bay_length_mm=800", "请省略 bay_length_mm");
         await ExpectRejection(archive, "compago.profile.leveling_foot base_diameter_mm=45 thread_mm=10 thread_length_mm=68", "40、50、60");
         await ExpectRejection(archive, "compago.profile.leveling_foot base_diameter_mm=60 thread_mm=14 thread_length_mm=68", "8、10、12、16");
         await ExpectRejection(archive, "compago.profile.leveling_foot base_diameter_mm=40 thread_mm=8 thread_length_mm=98", "43、68");

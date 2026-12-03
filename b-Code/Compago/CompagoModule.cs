@@ -18,6 +18,7 @@ public sealed class CompagoModule : IModuleContextAware
     private const string ProfileBracketCommand = CompagoIdentity.Domain + ".profile.bracket";
     private const string ProfileTNutCommand = CompagoIdentity.Domain + ".profile.t_nut";
     private const string LevelingFootCommand = CompagoIdentity.Domain + ".profile.leveling_foot";
+    private const string MachineFrameCommand = CompagoIdentity.Domain + ".profile.machine_frame";
     private const string RenderCommand = CompagoIdentity.Domain + ".render.views";
 
     public void Attach(IModuleContext context)
@@ -211,6 +212,28 @@ public sealed class CompagoModule : IModuleContextAware
             ],
             Handler = input => ExportLevelingFootAsync(input, context.Environment),
         };
+        var machineFrame = new CommandDescriptor
+        {
+            Name = MachineFrameCommand,
+            CommandClass = "profile",
+            Summary = "按外包长宽高和分格规则生成带桌板、角码和调平脚的双层机台",
+            Example = MachineFrameCommand + " length_mm=2100 width_mm=850 height_mm=900 mode=fixed_bay",
+            Parameters =
+            [
+                Dimension("length_mm", "外包长度沿 X，400–6000 mm"),
+                Dimension("width_mm", "外包宽度沿 Y，300–2400 mm"),
+                Dimension("height_mm", "接地面至桌板上表面的成品总高，450–1800 mm，包含 12 mm 桌板"),
+                new() { Name = "mode", AllowedValues = ProfileMachineFrameSpecs.Modes(),
+                    Default = ProfileMachineFrameSpecs.FixedBay,
+                    Description = "fixed_bay 定格长、proportional 定比例。每条格线在宽度两侧各设一脚，最多 16 格" },
+                Dimension("bay_length_mm", "定格长模式的纵向柱中心距，300–1500 mm，默认 800", required: false),
+                Dimension("bay_ratio", "定比例模式的目标纵向格长除以横向柱中心距，0.75–3，默认 1.5。实际纵向等分", required: false),
+                new() { Name = "tabletop_screw_head", AllowedValues = ProfileMachineFrameSpecs.TabletopScrewHeads(),
+                    Default = ProfileMachineFrameSpecs.Countersunk,
+                    Description = "桌板螺钉头型，countersunk 为锥形沉头，cap 为圆柱头配平底沉孔。头顶均低于桌面 1 mm" },
+            ],
+            Handler = input => ExportMachineFrameAsync(input, context.Environment),
+        };
         var render = new CommandDescriptor
         {
             Name = RenderCommand,
@@ -238,6 +261,7 @@ public sealed class CompagoModule : IModuleContextAware
             registrar.Register(bracket);
             registrar.Register(tNut);
             registrar.Register(levelingFoot);
+            registrar.Register(machineFrame);
             registrar.Register(render);
             registrar.Register(seal);
             registrar.Register(oRing);
@@ -250,6 +274,7 @@ public sealed class CompagoModule : IModuleContextAware
                     new("角码", "型材", bracket, "STEP AP242"),
                     new("T 型螺母", "型材", tNut, "STEP AP242"),
                     new("地脚", "型材", levelingFoot, "STEP AP242"),
+                    new("机台", "型材", machineFrame, "STEP AP242"),
                     new("三视图和等轴测", "渲染", render, "PNG 合图及四张单图"),
                     new("往复运动密封圈", "密封件", seal, "STEP AP242"),
                     new("O 型圈", "密封件", oRing, "STEP AP242"),
@@ -471,6 +496,32 @@ public sealed class CompagoModule : IModuleContextAware
             "正在生成圆盘万向地脚并回读 STEP 装配。", (destination, specification) =>
                 CommandResult.Ok($"已回读验证 Φ{spec.Foot.Diameter} / M{spec.Thread}×{spec.Length} 地脚\n{destination}",
                     new { step_path = destination, specification }));
+    }
+
+    private static Task<CommandResult> ExportMachineFrameAsync(CommandContext input, IModuleEnvironment environment)
+    {
+        ProfileMachineFrameSpecs.Layout layout;
+        var mode = input.RequireString("mode");
+        double? bayLength = input.Has("bay_length_mm") ? input.GetDouble("bay_length_mm") : null;
+        double? bayRatio = input.Has("bay_ratio") ? input.GetDouble("bay_ratio") : null;
+        try
+        {
+            layout = ProfileMachineFrameSpecs.Resolve(input.GetDouble("length_mm"), input.GetDouble("width_mm"),
+                input.GetDouble("height_mm"), mode, bayLength, bayRatio, input.RequireString("tabletop_screw_head"));
+        }
+        catch (ArgumentException error)
+        {
+            return Task.FromResult(CommandResult.Fail(error.Message));
+        }
+
+        return ExportAsync(input, environment, "machine-frame",
+            ["--build-machine-frame-report", Token(layout.Length), Token(layout.Width), Token(layout.Height),
+                layout.Mode, Token(bayLength), Token(bayRatio), layout.TabletopScrewHead],
+            "正在按分格规则生成机台框架并回读 STEP。", (destination, specification) =>
+                CommandResult.Ok($"已回读验证 {layout.FootCount} 脚机台框架\n{destination}",
+                    new { step_path = destination, specification }));
+
+        static string Token(double? value) => value?.ToString("R", CultureInfo.InvariantCulture) ?? "-";
     }
 
     private static async Task<CommandResult> ExportTwinBearingAsync(CommandContext input, IModuleEnvironment environment)
