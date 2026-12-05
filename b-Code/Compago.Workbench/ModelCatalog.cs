@@ -1,7 +1,10 @@
 using HistoryVulcan.Core.Commands;
 
-internal sealed record ModelPreset(string Id, string Category, string Title, string Source)
+internal sealed record ModelPreset(string CommandName, string Category, string Title, string Source)
 {
+    public string Id => FixedType is null ? CommandName : $"{CommandName}.{FixedType}";
+    internal string? FixedType { get; init; }
+    internal string NominalSample { get; init; } = "2.5";
     internal bool RendersViews => Id == "compago.render.views";
     internal int PreviewTimeoutMinutes { get; init; } = 3;
 }
@@ -17,9 +20,23 @@ internal static class ModelCatalog
         new("compago.fastener.nut", "紧固件", "螺母", "HexNut.cs"),
         new("compago.fastener.screw", "紧固件", "螺钉", "FastenerScrew.cs"),
         new("compago.fastener.washer", "紧固件", "垫圈", "FastenerWasher.cs"),
+        Washer("flat", "平垫", "FastenerWasher.cs", "6"),
+        Washer("large", "大平垫", "FastenerWasher.cs", "6"),
+        Washer("spring", "自由状态弹垫", "FastenerWasher.cs", "8"),
+        Washer("lock_long_tab", "单耳止动垫圈", "TabLockWasher.cs", "2.5"),
+        Washer("lock_double_tab", "双耳止动垫圈", "TabLockWasher.cs", "2.5"),
+        Washer("lock_external_tab", "外舌止动垫圈", "TabLockWasher.cs", "6"),
+        Washer("lock_round_nut", "圆螺母用止动垫圈", "TabLockWasher.cs", "10"),
+        ToothedWasher("lock_internal_tooth", "内齿锁紧垫圈"),
+        ToothedWasher("lock_internal_serrated", "内锯齿锁紧垫圈"),
+        ToothedWasher("lock_external_tooth", "外齿锁紧垫圈"),
+        ToothedWasher("lock_external_serrated", "外锯齿锁紧垫圈"),
+        ToothedWasher("lock_countersunk_tooth", "锥形外齿锁紧垫圈", "6"),
+        ToothedWasher("lock_countersunk_serrated", "锥形锯齿锁紧垫圈", "6"),
         new("compago.fastener.key", "紧固件", "键", "FastenerKey.cs"),
         new("compago.fastener.pin", "紧固件", "销", "FastenerPin.cs"),
         new("compago.fastener.ring", "紧固件", "挡圈", "FastenerRing.cs"),
+        new("compago.fastener.ring", "紧固件", "开口挡圈", "OpenRetainingRing.cs") { FixedType = "e_ring" },
         new("compago.bearing.generate", "轴承", "轴承", "StandardBearing.cs"),
         new("compago.profile.aluminum", "型材", "铝型材", "ProfileAluminum.cs"),
         new("compago.profile.bracket", "型材", "角码", "ProfileBracket.cs"),
@@ -34,6 +51,12 @@ internal static class ModelCatalog
             PreviewTimeoutMinutes = 6,
         },
     ];
+
+    private static ModelPreset ToothedWasher(string type, string title, string nominal = "2.5") =>
+        Washer(type, title, "ToothedLockWasher.cs", nominal);
+
+    private static ModelPreset Washer(string type, string title, string source, string nominal) =>
+        new("compago.fastener.washer", "紧固件", title, source) { FixedType = type, NominalSample = nominal };
 
     private static readonly Dictionary<string, string> Labels = new(StringComparer.Ordinal)
     {
@@ -56,13 +79,14 @@ internal static class ModelCatalog
     internal static ModelPreset Resolve(string id) =>
         All.FirstOrDefault(model => model.Id == id) ?? throw new ArgumentException("请选择可预览的指令。");
 
-    internal static Field[] Fields(CommandDescriptor command, string root)
+    internal static Field[] Fields(ModelPreset model, CommandDescriptor command, string root)
     {
         var example = command.Example is null ? null : CommandParser.Parse(command.Example).Named;
-        return command.Parameters.Select(parameter =>
+        return command.Parameters.Where(parameter => model.FixedType is null || parameter.Name == "nominal_mm").Select(parameter =>
         {
-            var value = SampleValue(command.Name, parameter.Name, root)
-                ?? example?.GetValueOrDefault(parameter.Name) ?? parameter.Default ?? "";
+            var value = model.FixedType is not null ? model.NominalSample
+                : SampleValue(command.Name, parameter.Name, root)
+                    ?? example?.GetValueOrDefault(parameter.Name) ?? parameter.Default ?? "";
             var mode = command.Name != "compago.profile.machine_frame" ? null : parameter.Name switch
             {
                 "bay_length_mm" => "fixed_bay",
@@ -79,6 +103,8 @@ internal static class ModelCatalog
 
     private static string? SampleValue(string command, string parameter, string root) => (command, parameter) switch
     {
+        ("compago.fastener.ring", "type") => "shaft_a",
+        ("compago.fastener.ring", "nominal_mm") => "40",
         ("compago.profile.aluminum", "section") => "eu_j4040ge",
         ("compago.profile.aluminum", "length_mm") => "300",
         ("compago.profile.machine_frame", "bay_length_mm") => "800",

@@ -65,17 +65,17 @@ compago.fastener.nut diameter_mm=10 pitch_mm=1.25 type=flange
 ## 从 Vulcan 生成 Toolbox 平垫圈与锁紧垫圈
 
 ```text
-compago.fastener.washer family=plain grade=A edge=chamfered nominal_mm=10
-compago.fastener.washer family=toothed tooth_side=internal tooth_form=serrated nominal_mm=10
-compago.fastener.washer family=tab tab_form=round_nut nominal_mm=10
+compago.fastener.washer type=plain_chamfer_a nominal_mm=10
+compago.fastener.washer type=lock_internal_serrated nominal_mm=2.5
+compago.fastener.washer type=lock_round_nut nominal_mm=10
 ```
 
-仅输入类别可查询适用参数。条件匹配多个标准时返回可选项，指定公称直径并唯一匹配规格后生成 STEP。原有 type 和 size 写法继续可用。[分组选型参数](b-Office/现行约定.md#垫圈选型参数) · [17 种型式与 STEP 样件](b-Samples/FlatLockWashers/README.md)
+所有垫圈通过 `type` 选型，尺寸只填 `nominal_mm`，支持 2.5 等小数。只填型式可列出对应公称尺寸。[选型参数](b-Office/现行约定.md#垫圈选型参数) · [17 种型式与 STEP 样件](b-Samples/FlatLockWashers/README.md)
 
 ## 从 Vulcan 生成 Toolbox 弹性垫圈
 
 ```text
-compago.fastener.washer size=M8 type=wave_spring
+compago.fastener.washer type=wave_spring nominal_mm=8
 ```
 
 在「紧固件 → 垫圈」选择型式与规格。[七个型式、105 项规格和 STEP 样件](b-Samples/ToolboxSpringWashers/README.md)
@@ -83,12 +83,12 @@ compago.fastener.washer size=M8 type=wave_spring
 ## 从 Vulcan 生成挡圈
 
 ```text
-compago.fastener.ring type=e_ring size=4
-compago.fastener.ring type=shaft_a size=6
-compago.fastener.ring type=wire_lock size=100
+compago.fastener.ring type=e_ring nominal_mm=2.5
+compago.fastener.ring type=shaft_a nominal_mm=6
+compago.fastener.ring type=wire_lock nominal_mm=100
 ```
 
-「紧固件 → 挡圈」收录 GB Toolbox 的 19 种型式与 683 个合法组合。[型式、标准和样件](b-Samples/RingFamilies/README.md)
+「紧固件 → 挡圈」收录 GB Toolbox 的 19 种型式与 683 个合法组合。先用 `type` 选型式，再用 `nominal_mm` 选公称尺寸，支持 2.5 等小数。[型式、标准和样件](b-Samples/RingFamilies/README.md)
 
 ## 从 Vulcan 生成往复运动密封圈
 
@@ -122,9 +122,9 @@ compago.fastener.screw size=M10 length=60 head=hex_bolt
 ## 从 Vulcan 生成垫圈
 
 ```text
-compago.fastener.washer size=M8 type=flat
-compago.fastener.washer size=M8 type=large
-compago.fastener.washer size=M8 type=spring
+compago.fastener.washer type=flat nominal_mm=8
+compago.fastener.washer type=large nominal_mm=8
+compago.fastener.washer type=spring nominal_mm=8
 ```
 
 `size` 选择配套螺栓的公称规格，`type` 选择平垫、大平垫或开口弹垫。各型的尺寸依据和弹垫自由状态约定见[现行约定](b-Office/现行约定.md)。

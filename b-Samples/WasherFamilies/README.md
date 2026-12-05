@@ -16,10 +16,10 @@
 ## 重建
 
 ```text
-compago.fastener.washer size=M6 type=flat
-compago.fastener.washer size=M6 type=large
-compago.fastener.washer size=M6 type=spring
-compago.fastener.washer size=M10 type=flat
-compago.fastener.washer size=M10 type=large
-compago.fastener.washer size=M10 type=spring
+compago.fastener.washer type=flat nominal_mm=6
+compago.fastener.washer type=large nominal_mm=6
+compago.fastener.washer type=spring nominal_mm=6
+compago.fastener.washer type=flat nominal_mm=10
+compago.fastener.washer type=large nominal_mm=10
+compago.fastener.washer type=spring nominal_mm=10
 ```

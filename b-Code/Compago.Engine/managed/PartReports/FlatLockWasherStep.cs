@@ -1,6 +1,3 @@
-using static Compago.SketchEdge;
-using static Compago.FlatLockWasher;
-
 namespace Compago;
 
 internal static class FlatLockWasherStep
@@ -9,11 +6,25 @@ internal static class FlatLockWasherStep
     {
         var row = spec.FlatLock!;
         using var g = new OcctGeometry();
-        var model = Build(g, type: spec.Family.Id, outsideMm: row.Outside, boreMm: row.Bore,
-            thicknessMm: row.Thickness, meridian: Meridian(spec.Family.Id, row.Size),
-            loops: ProfileLoops(spec.Family.Id, row.Size), tabX: row.TabX,
-            tabHeight: row.TabHeight, tabWidth: row.TabWidth, teeth: row.Teeth,
-            bendX: row.BendX, bendRadius: row.BendRadius, bottomZ: row.Bottom, chamferMm: row.Chamfer);
+        var model = spec.Family.Id switch
+        {
+            "lock_long_tab" => TabLockWasher.BuildLongTab(g, boreMm: row.Bore, outsideMm: row.Outside,
+                thicknessMm: row.Thickness, tabWidthMm: row.TabWidth, tabLengthMm: row.TabLength!.Value,
+                bodyWidthMm: row.BodyWidth!.Value, cornerRadiusMm: row.CornerRadius!.Value),
+            "lock_double_tab" => TabLockWasher.BuildDoubleTab(g, boreMm: row.Bore, outsideMm: row.Outside,
+                thicknessMm: row.Thickness, tabWidthMm: row.TabWidth, tabLengthMm: row.TabLength!.Value,
+                secondTabLengthMm: row.SecondTabLength!.Value, cornerRadiusMm: row.CornerRadius!.Value),
+            "lock_external_tab" => TabLockWasher.BuildExternalTab(g, boreMm: row.Bore, outsideMm: row.Outside,
+                thicknessMm: row.Thickness, tabWidthMm: row.TabWidth, tabLengthMm: row.TabLength!.Value,
+                bendRadiusMm: row.BendRadius, tabDropMm: row.TabDrop),
+            "lock_round_nut" => TabLockWasher.BuildRoundNut(g, boreMm: row.Bore, outsideMm: row.Outside,
+                thicknessMm: row.Thickness, pitchDiameterMm: row.PitchDiameter!.Value, tabWidthMm: row.TabWidth,
+                holeToTabMm: row.HoleToTab!.Value, tabHeightMm: row.TabHeight),
+            _ when row.Teeth > 0 => ToothedLockWasher.Build(g, spec.Family.Id, boreMm: row.Bore, outsideMm: row.Outside,
+                thicknessMm: row.Thickness, teeth: row.Teeth),
+            _ => FastenerWasher.BuildFlat(g, boreMm: row.Bore, outsideMm: row.Outside,
+                thicknessMm: row.Thickness, chamferMm: row.Chamfer),
+        };
         using var doc = new StepDocument();
         Native.Check(Native.DefinePart(doc, spec.ProductName, model));
         Native.Check(Native.Write(doc, path));

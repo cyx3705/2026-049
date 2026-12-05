@@ -47,17 +47,19 @@ internal sealed class PreviewModule : IModuleContext, ICommandRegistrar, IDispos
     public IDisposable Subscribe(string topic, Action<BusEvent> handler) => throw new NotSupportedException();
     public void Publish(string topic, object? payload) => throw new NotSupportedException();
 
-    internal static Dictionary<string, string> Bind(CommandDescriptor command, Dictionary<string, string>? submitted,
+    internal static Dictionary<string, string> Bind(ModelPreset model, CommandDescriptor command, Dictionary<string, string>? submitted,
         string root)
     {
         if (submitted is null or { Count: 0 })
         {
-            var fields = ModelCatalog.Fields(command, root);
+            var fields = ModelCatalog.Fields(model, command, root);
             var mode = fields.FirstOrDefault(field => field.Id == "mode")?.Value;
             submitted = fields.Where(field => field.Mode is null || field.Mode == mode)
                 .ToDictionary(field => field.Id, field => field.Value, StringComparer.Ordinal);
         }
 
+        if (model.FixedType is { } fixedType)
+            submitted = new Dictionary<string, string>(submitted, StringComparer.OrdinalIgnoreCase) { ["type"] = fixedType };
         var values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         foreach (var (name, raw) in submitted)
         {

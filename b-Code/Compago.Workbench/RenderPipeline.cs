@@ -54,7 +54,7 @@ internal sealed class RenderPipeline
             await BuildModule(revision, log, token);
             await BuildParts(revision, log, token);
             using var session = new PreviewModule(moduleAssembly, package, outputs);
-            return ModelCatalog.Fields(session.Resolve(model.Id), workspace.Root);
+            return ModelCatalog.Fields(model, session.Resolve(model.CommandName), workspace.Root);
         }, requestAborted);
 
     internal Task<object> Generate(RenderRequest request, CancellationToken requestAborted)
@@ -76,8 +76,8 @@ internal sealed class RenderPipeline
             var outputId = Guid.NewGuid().ToString("N");
             var folder = Path.Combine(outputs, outputId);
             using var session = new PreviewModule(moduleAssembly, package, folder);
-            var command = session.Resolve(model.Id);
-            var values = PreviewModule.Bind(command, request.Values, workspace.Root);
+            var command = session.Resolve(model.CommandName);
+            var values = PreviewModule.Bind(model, command, request.Values, workspace.Root);
             log.AppendLine($"[{command.Name}]");
             var result = await command.Handler(new CommandContext(command, values, "Compago Workbench", null, token));
             log.AppendLine(result.Message);

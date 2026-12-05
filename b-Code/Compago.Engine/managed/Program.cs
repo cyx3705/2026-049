@@ -86,6 +86,12 @@ try
         return 0;
     }
 
+    if (args is ["--verify-washers", var washerDirectory])
+    {
+        FastenerWasherStep.VerifyAll(washerDirectory);
+        return 0;
+    }
+
     if (args is ["--build-washer-report", var washerSize, var washerType, var washerStep, var washerReport])
     {
         var specification = WasherSpecs.Resolve(washerSize, washerType);
@@ -189,6 +195,7 @@ try
     Console.Error.WriteLine("       Compago --build-screw-report <size> <length-mm> <head> <path.step> <report.json>");
     Console.Error.WriteLine("       Compago --build-lead-screw-report <diameter-mm> <pitch-mm> <length-mm> <starts> <right|left> [plain|mounted] <path.step> <report.json>");
     Console.Error.WriteLine("       Compago --build-washer-report <size> <type> <path.step> <report.json>");
+    Console.Error.WriteLine("       Compago --verify-washers <output-directory>");
     Console.Error.WriteLine("       Compago --build-bearing-family-report <type> <size> <closure> <path.step> <report.json>");
     Console.Error.WriteLine("       Compago --build-aluminum-profile-report <section> <length-mm> <path.step> <report.json>");
     Console.Error.WriteLine("       Compago --build-bracket-report <model> <path.step> <report.json>");

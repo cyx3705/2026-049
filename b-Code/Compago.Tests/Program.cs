@@ -93,8 +93,10 @@ static async Task TestHostLoadsPackage()
         var fasteners = await ReadPageProtocol(archive, "compago.ui.data category=" + filter.GetProperty("options")[2].GetString());
         Equal(6, fasteners.GetArrayLength());
         Equal("compago.fastener.ring", fasteners[5].GetProperty("command").GetString());
-        Equal("type, size", fasteners[5].GetProperty("parameters").GetString());
-        await ExpectRejection(archive, "compago.fastener.ring type=e_ring size=200", "规格可选");
+        Equal("type, nominal_mm", fasteners[5].GetProperty("parameters").GetString());
+        await ExpectRejection(archive, "compago.fastener.ring type=e_ring nominal_mm=200", "规格可选");
+        await ExpectRejection(archive, "compago.fastener.ring type=e_ring nominal_mm=2.5 size=2.5", "未知参数");
+        await ExpectRejection(archive, "compago.fastener.ring type=shaft_a nominal_mm=2.5", "规格可选");
         Equal("compago.fastener.key", fasteners[3].GetProperty("command").GetString());
         Equal("type, width_mm, height_mm, arc_diameter_mm, shaft_diameter_mm, teeth, minor_diameter_mm, major_diameter_mm, length",
             fasteners[3].GetProperty("parameters").GetString());
@@ -113,9 +115,7 @@ static async Task TestHostLoadsPackage()
         Equal("size, length, head", fasteners[1].GetProperty("parameters").GetString());
         Equal("垫圈", fasteners[2].GetProperty("title").GetString());
         Equal("compago.fastener.washer", fasteners[2].GetProperty("command").GetString());
-        var washerParameters = fasteners[2].GetProperty("parameters").GetString()!.Split(", ");
-        foreach (var selector in new[] { "family", "nominal_mm", "grade", "tooth_side", "tab_width_mm", "teeth", "type", "size" })
-            True(washerParameters.Contains(selector), $"垫圈表缺少 {selector}");
+        Equal("type, nominal_mm", fasteners[2].GetProperty("parameters").GetString());
         var bearings = await ReadPageProtocol(archive, "compago.ui.data category=" + filter.GetProperty("options")[3].GetString());
         Equal(1, bearings.GetArrayLength());
         Equal("轴承", bearings[0].GetProperty("title").GetString());
@@ -210,16 +210,17 @@ static async Task TestHostLoadsPackage()
         var washerOptions = await ReadPageProtocol(archive, "compago.fastener.washer type=lock_countersunk_serrated");
         Equal("M3,M4,M5,M6,M8,M10,M12", string.Join(",", washerOptions.GetProperty("sizes")
             .EnumerateArray().Select(value => value.GetString())));
-        var splitWasher = await ReadPageProtocol(archive, "compago.fastener.washer family=toothed seat=countersunk tooth_form=serrated");
-        Equal("lock_countersunk_serrated", splitWasher.GetProperty("type").GetString());
-        var choices = await ReadPageProtocol(archive, "compago.fastener.washer family=plain series=normal grade=A edge=plain nominal_mm=10");
-        Equal(2, choices.GetProperty("options").GetProperty("edition").GetArrayLength());
-        await ExpectRejection(archive, "compago.fastener.washer family=plain teeth=20 nominal_mm=10", "没有标准规格");
+        var tabWasher = await ReadPageProtocol(archive, "compago.fastener.washer type=lock_long_tab");
+        True(tabWasher.GetProperty("nominal_mm").EnumerateArray().Any(option => option.GetDecimal() == 2.5m),
+            "单耳止动垫圈应列出 2.5 mm 规格。");
+        await ExpectRejection(archive, "compago.fastener.washer type=lock_internal_tooth teeth=20 nominal_mm=2.5", "未知参数");
+        await ExpectRejection(archive, "compago.fastener.washer type=lock_internal_tooth size=M2.5", "未知参数");
+        await ExpectRejection(archive, "compago.fastener.washer type=flat bore_mm=2.95 nominal_mm=2.5", "未知参数");
         await ExpectRejection(archive, "compago.fastener.washer type=lock_countersunk_serrated nominal_mm=7", "M8");
-        await ExpectRejection(archive, "compago.fastener.washer type=flat nominal_mm=10 size=M8", "不一致");
-        await ExpectRejection(archive, "compago.fastener.washer size=M2 type=large", "可选 M3");
-        await ExpectRejection(archive, "compago.fastener.washer size=M64 type=spring", "M48");
-        await ExpectRejection(archive, "compago.fastener.washer size=M7 type=flat", "M8");
+        await ExpectRejection(archive, "compago.fastener.washer type=flat nominal_mm=10 size=M8", "未知参数");
+        await ExpectRejection(archive, "compago.fastener.washer type=large nominal_mm=2", "可选 M3");
+        await ExpectRejection(archive, "compago.fastener.washer type=spring nominal_mm=64", "M48");
+        await ExpectRejection(archive, "compago.fastener.washer type=flat nominal_mm=7", "M8");
         await ExpectRejection(archive, "compago.fastener.screw size=M3 length=20 head=hex_flange", "M5");
         await ExpectRejection(archive, "compago.fastener.screw size=M6 length=6 head=countersunk", "12");
         await ExpectRejection(archive, "compago.fastener.screw size=M6 length=17 head=cap", "16");

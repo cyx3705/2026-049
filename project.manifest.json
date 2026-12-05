@@ -14,7 +14,7 @@
       "appshell-module"
     ],
     "status": "active",
-    "version": "0.1.30",
+    "version": "0.1.31",
     "branch": "main"
   },
   "paths": {
@@ -80,6 +80,7 @@
     "verifyRendering": "dotnet run --project ./b-Code/Compago.Tests/Compago.Tests.csproj -c Release -p:NuGetAudit=false -- --render-candidate <候选包路径> ./b-Samples/NutFamilies/M10x1.25-nylon.step",
     "verifyToolboxSpringWashers": "pwsh -NoProfile -File ./b-Code/Compago/eng/Test-CompagoToolboxSpringWashers.ps1 -EngineDirectory <引擎目录> -OutputDirectory <验证目录>",
     "verifyFlatLockWashers": "pwsh -NoProfile -File ./b-Code/Compago/eng/Test-CompagoFlatLockWashers.ps1 -EngineDirectory <引擎目录> -OutputDirectory <验证目录>",
+    "verifyWashers": "dotnet <引擎目录>/Compago.Engine.dll --verify-washers <验证目录>",
     "verifyRings": "pwsh -NoProfile -File ./b-Code/Compago/eng/Test-CompagoRings.ps1 -EngineDirectory <引擎目录> -OutputDirectory <验证目录>",
     "verifySeals": "pwsh -NoProfile -File ./b-Code/Compago/eng/Test-CompagoSeals.ps1 -EngineDirectory <引擎目录> -OutputDirectory <验证目录>",
     "verifyKeyPins": "pwsh -NoProfile -File ./b-Code/Compago/eng/Test-CompagoKeyPins.ps1 -EngineDirectory <候选包引擎目录> -OutputDirectory <验证目录> -Cases Samples",

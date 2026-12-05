@@ -1,10 +1,33 @@
-using static Compago.SketchEdge;
+using System.Text.Json;
 using static Compago.FastenerWasher;
 
 namespace Compago;
 
 internal static class FastenerWasherStep
 {
+    internal static void VerifyAll(string outputDirectory)
+    {
+        var output = Directory.CreateDirectory(Path.Combine(outputDirectory, Guid.NewGuid().ToString("N"))).FullName;
+        foreach (var family in WasherSpecs.Specs.GroupBy(spec => spec.Family.Id))
+        {
+            foreach (var spec in family)
+            {
+                var stem = Path.Combine(output, spec.ProductName);
+                try
+                {
+                    var report = WriteVerifiedStep(spec, stem + ".step");
+                    File.WriteAllText(stem + ".json", JsonSerializer.Serialize(report));
+                }
+                catch (Exception error)
+                {
+                    throw new InvalidOperationException($"{spec.ProductName} STEP 回读失败。{error.Message}", error);
+                }
+            }
+            Console.WriteLine($"PASS {family.Key} {family.Count()}");
+        }
+        Console.WriteLine($"PASS {WasherSpecs.Specs.Length} 个垫圈规格 {output}");
+    }
+
     internal static object WriteVerifiedStep(WasherSpecs.Spec spec, string path)
     {
         if (spec.FlatLock != null) return FlatLockWasherStep.WriteVerifiedStep(spec, path);
@@ -16,8 +39,10 @@ internal static class FastenerWasherStep
         var thickness = (double)spec.Thickness;
         var height = (double)(spec.FreeHeight ?? spec.Thickness);
         var split = spec.FreeHeight.HasValue;
-        var washer = Build(geometry, boreMm: bore, outsideMm: outside, thicknessMm: thickness,
-            freeHeightMm: (double?)spec.FreeHeight);
+        var washer = split
+            ? BuildSpring(geometry, boreMm: bore, sectionWidthMm: (outside - bore) / 2,
+                thicknessMm: thickness, freeHeightMm: height)
+            : BuildFlat(geometry, boreMm: bore, outsideMm: outside, thicknessMm: thickness);
         Native.Check(Native.DefinePart(document, spec.ProductName, washer));
         Native.Check(Native.Write(document, path));
 
