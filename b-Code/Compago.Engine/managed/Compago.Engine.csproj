@@ -8,10 +8,6 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
   <ItemGroup>
-    <EmbeddedResource Include="KeyPinCatalog.json" LogicalName="Compago.KeyPinCatalog.json" />
-    <EmbeddedResource Include="SealCatalog.json" LogicalName="Compago.SealCatalog.json" />
-    <EmbeddedResource Include="RingCatalog.json" LogicalName="Compago.RingCatalog.json" />
-    <EmbeddedResource Include="FlatLockWasherCatalog.json" LogicalName="Compago.FlatLockWasherCatalog.json" />
-    <EmbeddedResource Include="ORingCatalog.json" LogicalName="Compago.ORingCatalog.json" />
+    <ProjectReference Include="..\..\Compago.Parts\Compago.Parts.csproj" />
   </ItemGroup>
 </Project>

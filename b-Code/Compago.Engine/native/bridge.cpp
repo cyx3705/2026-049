@@ -5,6 +5,8 @@
 #include <BRepAlgoAPI_Fuse.hxx>
 #include <BRepBuilderAPI_MakeFace.hxx>
 #include <BRepBuilderAPI_MakePolygon.hxx>
+#include <BRepBuilderAPI_MakeSolid.hxx>
+#include <BRepBuilderAPI_Sewing.hxx>
 #include <BRepBuilderAPI_Transform.hxx>
 #include <BRepFilletAPI_MakeChamfer.hxx>
 #include <BRepFilletAPI_MakeFillet.hxx>
@@ -14,6 +16,7 @@
 #include <BRepBuilderAPI_MakeWire.hxx>
 #include <BRepOffsetAPI_MakePipeShell.hxx>
 #include <GC_MakeArcOfCircle.hxx>
+#include <GeomAPI_Interpolate.hxx>
 #include <Geom_BezierCurve.hxx>
 #include <BRepBndLib.hxx>
 #include <BRepCheck_Analyzer.hxx>
@@ -21,6 +24,7 @@
 #include <BRepExtrema_DistShapeShape.hxx>
 #include <BRepGProp.hxx>
 #include <BRepLib.hxx>
+#include <BRepMesh_IncrementalMesh.hxx>
 #include <BRepOffsetAPI_ThruSections.hxx>
 #include <BRepPrimAPI_MakeBox.hxx>
 #include <BRepPrimAPI_MakeCylinder.hxx>
@@ -37,11 +41,14 @@
 #include <HLRAlgo_Projector.hxx>
 #include <HLRBRep_Algo.hxx>
 #include <HLRBRep_HLRToShape.hxx>
+#include <IntCurvesFace_ShapeIntersector.hxx>
+#include <Poly_Triangulation.hxx>
 #include <STEPCAFControl_Reader.hxx>
 #include <STEPCAFControl_Writer.hxx>
 #include <STEPControl_Reader.hxx>
 #include <Standard_Failure.hxx>
 #include <TCollection_AsciiString.hxx>
+#include <TColgp_HArray1OfPnt.hxx>
 #include <TCollection_ExtendedString.hxx>
 #include <TDataStd_Name.hxx>
 #include <TDF_Tool.hxx>
@@ -51,13 +58,16 @@
 #include <XCAFDoc_DocumentTool.hxx>
 #include <XCAFDoc_ShapeTool.hxx>
 #include <gp_Cylinder.hxx>
+#include <gp_Lin.hxx>
 #include <gp_Pln.hxx>
 #include <Geom_CylindricalSurface.hxx>
 #include <GCE2d_MakeSegment.hxx>
 #include <Geom2d_TrimmedCurve.hxx>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
+#include <cstdint>
 #include <filesystem>
 #include <fstream>
 #include <limits>
@@ -101,6 +111,49 @@ TopoDS_Shape* ownedShape(const TopoDS_Shape& shape)
 {
     require(!shape.IsNull(), "Operation returned an empty shape");
     return new TopoDS_Shape(shape);
+}
+
+TopoDS_Wire sketchWire(const double* edges, int start, int end)
+{
+    BRepBuilderAPI_MakeWire wire;
+    for (int i = start; i < end; ++i) {
+        const auto a = edges + 5 * i;
+        const auto b = edges + 5 * (i + 1 == end ? start : i + 1);
+        const gp_Pnt from(a[0], a[1], 0), to(b[0], b[1], 0);
+        if (a[2] == 0) {
+            wire.Add(BRepBuilderAPI_MakeEdge(from, to).Edge());
+        } else if (a[2] == 1) {
+            wire.Add(BRepBuilderAPI_MakeEdge(
+                GC_MakeArcOfCircle(from, gp_Pnt(a[3], a[4], 0), to).Value()).Edge());
+        } else {
+            require(a[2] == 2, "Unsupported sketch edge");
+            const double radius = std::hypot(a[0], a[1]);
+            const double dr = std::hypot(b[0], b[1]) - radius;
+            const double angle = std::atan2(a[1], a[0]);
+            const double angleSpan = std::remainder(std::atan2(b[1], b[0]) - angle, 2 * std::acos(-1.0));
+            constexpr int intervals = 12;
+            const Handle(TColgp_HArray1OfPnt) points = new TColgp_HArray1OfPnt(1, intervals + 1);
+            points->SetValue(1, from);
+            points->SetValue(intervals + 1, to);
+            for (int j = 1; j < intervals; ++j) {
+                const double fraction = static_cast<double>(j) / intervals;
+                const double r = radius + dr * fraction;
+                const double t = angle + angleSpan * fraction;
+                points->SetValue(j + 1, gp_Pnt(r * std::cos(t), r * std::sin(t), 0));
+            }
+            const auto tangent = [&](double r, double t) {
+                return gp_Vec(dr * std::cos(t) - r * angleSpan * std::sin(t),
+                    dr * std::sin(t) + r * angleSpan * std::cos(t), 0);
+            };
+            GeomAPI_Interpolate spiral(points, Standard_False, 1e-9);
+            spiral.Load(tangent(radius, angle), tangent(radius + dr, angle + angleSpan));
+            spiral.Perform();
+            require(spiral.IsDone(), "Unable to interpolate spiral sketch edge");
+            wire.Add(BRepBuilderAPI_MakeEdge(spiral.Curve()).Edge());
+        }
+    }
+    require(wire.IsDone() && wire.Wire().Closed(), "Sketch loop is not closed");
+    return wire.Wire();
 }
 
 struct Document {
@@ -224,6 +277,55 @@ COMPAGO_API int compago_render_bounds(const TopoDS_Shape* shape, double* minX, d
     });
 }
 
+COMPAGO_API int compago_write_preview_mesh(const TopoDS_Shape* shape, const char* path) noexcept
+{
+    return checked(-1, [&] {
+        const BRepMesh_IncrementalMesh mesher(*shape, 0.2, false, 0.38, true);
+        require(mesher.IsDone(), "Unable to tessellate STEP geometry");
+        std::ofstream output(std::filesystem::u8path(path), std::ios::binary);
+        require(output.is_open(), "Unable to open the preview mesh");
+        // Binary STL uses an 80-byte header and a little-endian triangle count.
+        const char header[80] = "Compago OCCT preview mesh (millimetres)";
+        std::uint32_t count = 0;
+        output.write(header, sizeof(header));
+        output.write(reinterpret_cast<const char*>(&count), sizeof(count));
+        const std::uint16_t attributes = 0;
+        for (TopExp_Explorer faces(*shape, TopAbs_FACE); faces.More(); faces.Next()) {
+            const auto face = TopoDS::Face(faces.Current());
+            TopLoc_Location location;
+            const auto mesh = BRep_Tool::Triangulation(face, location);
+            if (mesh.IsNull()) continue;
+            const auto transform = location.Transformation();
+            for (int index = 1; index <= mesh->NbTriangles(); ++index) {
+                int a, b, c;
+                mesh->Triangle(index).Get(a, b, c);
+                if (face.Orientation() == TopAbs_REVERSED) std::swap(b, c);
+                const auto first = mesh->Node(a).Transformed(transform);
+                const auto second = mesh->Node(b).Transformed(transform);
+                const auto third = mesh->Node(c).Transformed(transform);
+                const auto cross = gp_Vec(first, second).Crossed(gp_Vec(first, third));
+                if (cross.SquareMagnitude() < 1e-20) continue;
+                const auto normal = cross.Normalized();
+                const std::array<float, 12> data {
+                    static_cast<float>(normal.X()), static_cast<float>(normal.Y()), static_cast<float>(normal.Z()),
+                    static_cast<float>(first.X()), static_cast<float>(first.Y()), static_cast<float>(first.Z()),
+                    static_cast<float>(second.X()), static_cast<float>(second.Y()), static_cast<float>(second.Z()),
+                    static_cast<float>(third.X()), static_cast<float>(third.Y()), static_cast<float>(third.Z())
+                };
+                require(++count <= 2000000, "Preview mesh exceeds 2000000 triangles");
+                output.write(reinterpret_cast<const char*>(data.data()), sizeof(float) * data.size());
+                output.write(reinterpret_cast<const char*>(&attributes), sizeof(attributes));
+            }
+        }
+        require(count > 0, "STEP geometry has no preview triangles");
+        output.seekp(sizeof(header));
+        output.write(reinterpret_cast<const char*>(&count), sizeof(count));
+        output.close();
+        require(output.good(), "Unable to write the preview mesh");
+        return 0;
+    });
+}
+
 COMPAGO_API ProjectedLines* compago_project_lines(const TopoDS_Shape* shape, double nx, double ny, double nz,
                                                  double ux, double uy, double uz, int hidden) noexcept
 {
@@ -309,6 +411,56 @@ COMPAGO_API TopoDS_Shape* compago_polygon_prism(const double* xyz, int count,
         wire.Close();
         const auto face = BRepBuilderAPI_MakeFace(wire.Wire()).Face();
         return ownedShape(BRepPrimAPI_MakePrism(face, gp_Vec(dx, dy, dz)).Shape());
+    });
+}
+
+// Each edge is [start X, start Y, curve type, arc midpoint X, arc midpoint Y].
+// The ends array gives the exclusive edge index of each closed loop.
+COMPAGO_API TopoDS_Shape* compago_section_prism(const double* edges, const int* ends,
+                                               int loopCount, double length) noexcept
+{
+    return checked<TopoDS_Shape*>(nullptr, [&] {
+        require(edges && ends && loopCount > 0 && length > 0, "Invalid extrusion section");
+        auto start = 0;
+        BRepBuilderAPI_MakeFace face;
+        for (int loop = 0; loop < loopCount; ++loop) {
+            const auto end = ends[loop];
+            require(end - start >= 2, "Insufficient edges in extrusion loop");
+            const auto wire = sketchWire(edges, start, end);
+            if (loop == 0)
+                face = BRepBuilderAPI_MakeFace(gp_Pln(gp::XOY()), wire);
+            else
+                face.Add(wire);
+            start = end;
+        }
+        require(face.IsDone() && BRepCheck_Analyzer(face.Face()).IsValid(), "Invalid extrusion face");
+        return ownedShape(BRepPrimAPI_MakePrism(face.Face(), gp_Vec(0, 0, length)).Shape());
+    });
+}
+
+COMPAGO_API int compago_section_chord(const TopoDS_Shape* shape, double x, double y, double z,
+                                     int alongX, double limit, double* width) noexcept
+{
+    return checked(-1, [&] {
+        const gp_Pnt center(x, y, z);
+        BRepClass3d_SolidClassifier classifier(*shape, center, 1e-7);
+        require(classifier.State() == TopAbs_OUT, "The extrusion gauge lies outside the opening");
+        IntCurvesFace_ShapeIntersector intersections;
+        intersections.Load(*shape, 1e-7);
+        intersections.Perform(gp_Lin(center, alongX ? gp::DX() : gp::DY()), -limit, limit);
+        require(intersections.IsDone(), "Cannot intersect the extrusion gauge");
+        auto left = -std::numeric_limits<double>::infinity();
+        auto right = std::numeric_limits<double>::infinity();
+        for (int i = 1; i <= intersections.NbPnt(); ++i) {
+            const auto distance = intersections.WParameter(i);
+            if (distance < 0)
+                left = std::max(left, distance);
+            else
+                right = std::min(right, distance);
+        }
+        require(std::isfinite(left) && std::isfinite(right), "The extrusion gauge does not meet both walls");
+        *width = right - left;
+        return 0;
     });
 }
 
@@ -494,6 +646,107 @@ COMPAGO_API TopoDS_Shape* compago_round_wire_helix(double radius, double wireRad
     });
 }
 
+
+COMPAGO_API TopoDS_Shape* compago_twist_prism(const double* edges, int edgeCount,
+    double pathRadius, double length, double signedLead) noexcept
+{
+    return checked<TopoDS_Shape*>(nullptr, [&] {
+        require(edges && edgeCount >= 2 && pathRadius > 0 && length > 0 && signedLead != 0,
+                "Invalid twist extrusion dimensions");
+        const auto section = sketchWire(edges, 0, edgeCount);
+        const auto sweep = [&](double span) {
+            const double angle = 2 * std::acos(-1.0) * span / signedLead;
+            const Handle(Geom_CylindricalSurface) cylinder = new Geom_CylindricalSurface(gp_Ax3(gp::XOY()), pathRadius);
+            const auto helix = GCE2d_MakeSegment(gp_Pnt2d(0, 0), gp_Pnt2d(angle, span)).Value();
+            auto edge = BRepBuilderAPI_MakeEdge(helix, cylinder).Edge();
+            require(BRepLib::BuildCurve3d(edge, 1e-7, GeomAbs_C1, 14, 72), "Unable to construct helical path");
+            const auto spine = BRepBuilderAPI_MakeWire(edge).Wire();
+            BRepOffsetAPI_MakePipeShell pipe(spine);
+            pipe.SetMode(Standard_True);
+            pipe.SetTolerance(1e-6, 1e-6, 1e-5);
+            pipe.SetMaxSegments(108);
+            pipe.Add(section, TopExp::FirstVertex(edge), Standard_False, Standard_False);
+            pipe.Build();
+            require(pipe.IsDone() && pipe.MakeSolid(), "Unable to twist extrusion section");
+            auto solid = TopoDS::Solid(pipe.Shape());
+            require(BRepLib::OrientClosedSolid(solid), "Twisted extrusion is not closed");
+            return solid;
+        };
+
+        // Keep the helical faces short for STEP intersection and reuse whole turns.
+        const double span = 4 * std::abs(signedLead);
+        if (length <= span)
+            return ownedShape(sweep(length));
+
+        const double spans = length / span;
+        require(std::isfinite(spans) && spans <= static_cast<double>(std::numeric_limits<int>::max() - 1),
+                "Twist extrusion length is out of range");
+        int repeats = static_cast<int>(std::floor(spans + 1e-10));
+        double remaining = length - repeats * span;
+        if (remaining > 1e-8 && remaining < std::abs(signedLead) / 8) {
+            // Join a very short remainder to the preceding span so its end faces remain distinct.
+            --repeats;
+            remaining += span;
+        }
+        if (repeats == 0)
+            return ownedShape(sweep(length));
+        const auto standard = sweep(span);
+        BRepBuilderAPI_Sewing shell(2e-5);
+        const auto add = [&](const TopoDS_Solid& solid, double z, double height, bool first, bool last) {
+            gp_Trsf placement;
+            placement.SetTranslation(gp_Vec(0, 0, z));
+            for (TopExp_Explorer faces(solid, TopAbs_FACE); faces.More(); faces.Next()) {
+                const auto face = TopoDS::Face(faces.Current());
+                const BRepAdaptor_Surface surface(face);
+                if (surface.GetType() == GeomAbs_Plane) {
+                    const auto plane = surface.Plane();
+                    if (std::abs(plane.Axis().Direction().Z()) > 1 - 1e-7) {
+                        const double endZ = plane.Location().Z();
+                        if ((!first && std::abs(endZ) < 1e-5) || (!last && std::abs(endZ - height) < 1e-5))
+                            continue;
+                    }
+                }
+                shell.Add(BRepBuilderAPI_Transform(face, placement, false).Shape());
+            }
+        };
+        const bool hasRemainder = remaining > 1e-8;
+        for (int i = 0; i < repeats; ++i)
+            add(standard, i * span, span, i == 0, i == repeats - 1 && !hasRemainder);
+        if (hasRemainder)
+            add(sweep(remaining), repeats * span, remaining, false, true);
+
+        shell.Perform();
+        const auto result = shell.SewedShape();
+        require(!result.IsNull() && result.ShapeType() == TopAbs_SHELL, "Unable to sew twisted extrusion");
+        BRepBuilderAPI_MakeSolid builder(TopoDS::Shell(result));
+        auto solid = builder.Solid();
+        require(BRepLib::OrientClosedSolid(solid), "Twisted extrusion is not closed");
+        return ownedShape(solid);
+    });
+}
+
+// Return signed distances to distinct face intersections on a bounded line.
+COMPAGO_API int compago_line_distances(const TopoDS_Shape* shape, double x, double y, double z,
+    double dx, double dy, double dz, double low, double high, double* distances, int capacity) noexcept
+{
+    return checked(-1, [&] {
+        IntCurvesFace_ShapeIntersector intersections;
+        intersections.Load(*shape, 1e-7);
+        intersections.Perform(gp_Lin(gp_Pnt(x, y, z), gp_Dir(dx, dy, dz)), low, high);
+        require(intersections.IsDone(), "Cannot intersect section line");
+        std::vector<double> values;
+        for (int i = 1; i <= intersections.NbPnt(); ++i)
+            values.push_back(intersections.WParameter(i));
+        std::sort(values.begin(), values.end());
+        int count = 0;
+        for (double value : values) {
+            if (count > 0 && std::abs(distances[count - 1] - value) < 1e-6) continue;
+            require(count < capacity, "Too many section line intersections");
+            distances[count++] = value;
+        }
+        return count;
+    });
+}
 
 COMPAGO_API TopoDS_Shape* compago_helical_ring(double innerRadius, double outerRadius,
                                                double thickness, double rise, double gapRadians) noexcept

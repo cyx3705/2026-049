@@ -2,6 +2,8 @@
 
 Compago 是 OneHistory 的个人代码化零件与结构库，继承 `0000-002-ModuleReady`。C# 保存零件生成和参数化装配规则，OCCT 执行原生 B-rep 几何运算。
 
+现行的 16 类零件和装配都在 [z-零件库](z-零件库/)。每类模型的 C# 文件定义建模尺寸和方法，规格表也保存在零件库。调试台保存后会单独编译模型并生成新的 STEP。
+
 首版已验证双列轴承座从 Ø20 / 60 mm 重建到 Ø25 / 84 mm，并以 STEP AP242 保留装配层级和重复实例。
 
 ## 从 Vulcan 生成轴承座
@@ -11,6 +13,14 @@ compago.support.twin_bearing shaft_diameter_mm=25 spacing_mm=84
 ```
 
 两个参数的单位都是 mm，`spacing_mm` 是两列轴承的中心距。成功回执包含 STEP 路径、实测尺寸和层级统计。构建与安装候选包见[现行约定](b-Office/现行约定.md)。
+
+## 从 Vulcan 生成梯形丝杆
+
+```text
+compago.transmission.lead_screw diameter_mm=16 pitch_mm=4 length_mm=300 end_style=mounted
+```
+
+以上生成单头右旋 Tr16×4 装机丝杆。总长 300 mm，包含固定端轴伸和浮动支撑端。省略 `end_style` 则生成通丝型。加 `starts=2 hand=left` 可生成双头左旋，导程为 8 mm。回执包含 STEP 回读的螺纹尺寸、旋向、倒角和安装轴端尺寸。[规格与验收](b-Office/现行约定.md#梯形丝杆)
 
 ## 从 Vulcan 生成轴承
 
@@ -135,9 +145,12 @@ compago.fastener.pin type=cylindrical size=6 length=30
 ```text
 compago.profile.aluminum section=gb_4040 length_mm=300
 compago.profile.aluminum section=eu_j4040ge length_mm=300
+compago.profile.aluminum section=gb_2020 length_mm=80
+compago.profile.aluminum section=eu_4080 length_mm=80
+compago.profile.aluminum section=eu_80160 length_mm=300
 ```
 
-`section` 选定 4040 的商品截面，`length_mm` 决定垂直下料长度。两种截面均生成单实体 STEP AP242 并回读四个槽喉、中心孔和截面积。[截面对照与标准依据](b-Office/现行约定.md#工业铝型材截面)
+`section` 从 44 款商品截面中选择，`length_mm` 决定垂直下料长度。各型号由 C# 建模方法生成单实体 STEP AP242，并回读槽喉、轴向孔和截面积。[铝型材建模方法](z-零件库/ProfileAluminum.cs) · [型号与图纸来源](b-Office/现行约定.md#工业铝型材截面)
 
 ## 从 Vulcan 生成型材角码
 
@@ -182,6 +195,14 @@ compago.render.views step_path="C:/models/part.step"
 ```
 
 接受 Compago 导出的 STEP，也可传入其他 CAD 导出的 STEP。四视图自动标出毫米坐标刻度和外包尺寸，回执同时提供数值。支持视觉的 AI 客户端可接入本地 MCP 工具 `compago_render_views`，直接接收合图。[刻度、尺寸、MCP 配置和验证](b-Office/现行约定.md#标件四视图渲染)
+
+## 本机模型调试台
+
+```powershell
+pwsh -NoProfile -File ./b-Code/Compago/eng/Start-CompagoWorkbench.ps1 -OcctSdkRoot ./build/compago/sdk
+```
+
+在 Visual Studio Developer PowerShell 中启动后，打开 [本机模型调试台](http://127.0.0.1:8765/)。按类别和指令选择样件，上方自动预览，下方编辑对应的 C# 模型源码。三维模型支持拖动和滚轮缩放。参数改动、自动保存和外部 IDE 保存都会刷新预览。[调试台启动与验收](b-Office/现行约定.md#本机模型调试台)
 
 ## 项目入口
 

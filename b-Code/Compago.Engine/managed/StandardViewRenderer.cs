@@ -9,11 +9,14 @@ internal static partial class Native
     internal static partial nint ReadRenderShape(string path);
 
     [LibraryImport(Library, EntryPoint = "compago_render_bounds")]
-    internal static partial int RenderBounds(Shape shape, out double minX, out double minY, out double minZ,
+    internal static partial int RenderBounds(ShapeHandle shape, out double minX, out double minY, out double minZ,
         out double maxX, out double maxY, out double maxZ);
 
+    [LibraryImport(Library, EntryPoint = "compago_write_preview_mesh", StringMarshalling = StringMarshalling.Utf8)]
+    internal static partial int WritePreviewMesh(ShapeHandle shape, string path);
+
     [LibraryImport(Library, EntryPoint = "compago_project_lines")]
-    internal static partial nint ProjectLines(Shape shape, double nx, double ny, double nz,
+    internal static partial nint ProjectLines(ShapeHandle shape, double nx, double ny, double nz,
         double ux, double uy, double uz, int hidden);
 
     [LibraryImport(Library, EntryPoint = "compago_projection_free")]
@@ -51,9 +54,15 @@ internal sealed class LineProjection : SafeHandleZeroOrMinusOneIsInvalid
 
 internal static class StandardViewRenderer
 {
+    internal static void Mesh(string input, string output)
+    {
+        using var shape = new OcctShape(Native.ReadRenderShape(RenderViews.ResolveStep(input)));
+        Native.Check(Native.WritePreviewMesh(shape, output));
+    }
+
     internal static void Render(string input, string directory, bool hiddenLines)
     {
-        using var shape = new Shape(Native.ReadRenderShape(RenderViews.ResolveStep(input)));
+        using var shape = new OcctShape(Native.ReadRenderShape(RenderViews.ResolveStep(input)));
         Native.Check(Native.RenderBounds(shape, out var minX, out var minY, out var minZ,
             out var maxX, out var maxY, out var maxZ));
         var bounds = new RenderViews.Bounds(new(minX, minY, minZ), new(maxX, maxY, maxZ));

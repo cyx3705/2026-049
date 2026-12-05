@@ -14,14 +14,19 @@
       "appshell-module"
     ],
     "status": "active",
-    "version": "0.1.29",
+    "version": "0.1.30",
     "branch": "main"
   },
   "paths": {
     "activeRoots": [
       "b-Office",
+      "z-零件库",
+      "b-Code/Compago.ModelApi",
+      "b-Code/Compago.Parts",
+      "b-Code/Compago.HexNut.Model",
       "b-Code/Compago",
       "b-Code/Compago.Tests",
+      "b-Code/Compago.Workbench",
       "b-Code",
       "b-Code/Compago.Engine",
       "b-Code/LegacyBearing049",
@@ -29,8 +34,13 @@
       "b-module-SW"
     ],
     "sourceRoots": [
+      "z-零件库",
+      "b-Code/Compago.ModelApi",
+      "b-Code/Compago.Parts",
+      "b-Code/Compago.HexNut.Model",
       "b-Code/Compago",
       "b-Code/Compago.Tests",
+      "b-Code/Compago.Workbench",
       "b-Code/Compago.Engine",
       "b-Code/LegacyBearing049"
     ],
@@ -57,10 +67,13 @@
   },
   "commands": {
     "setup": null,
+    "verifyProfiles": "pwsh -NoProfile -File ./b-Code/Compago/eng/Test-CompagoProfiles.ps1 -EngineDirectory <引擎目录> -OutputDirectory <新验证目录>",
     "verifyBrackets": "pwsh -NoProfile -File ./b-Code/Compago/eng/Test-CompagoBrackets.ps1 -EngineDirectory <引擎目录> -OutputDirectory <新验证目录>",
     "verifyProfileTNuts": "pwsh -NoProfile -File ./b-Code/Compago/eng/Test-CompagoProfileTNuts.ps1 -EngineDirectory <引擎目录> -OutputDirectory <新验证目录>",
     "verifyLevelingFeet": "pwsh -NoProfile -File ./b-Code/Compago/eng/Test-CompagoLevelingFeet.ps1 -EngineDirectory <引擎目录> -OutputDirectory <新验证目录>",
     "verifyMachineFrames": "pwsh -NoProfile -File ./b-Code/Compago/eng/Test-CompagoMachineFrames.ps1 -EngineDirectory <引擎目录> -OutputDirectory <新验证目录>",
+    "verifyLeadScrews": "pwsh -NoProfile -File ./b-Code/Compago/eng/Test-CompagoLeadScrews.ps1 -EngineDirectory <引擎目录> -OutputDirectory <新验证目录>",
+    "workbench": "pwsh -NoProfile -File ./b-Code/Compago/eng/Start-CompagoWorkbench.ps1 -EngineDirectory <已有原生运行时目录>",
     "verifyDimensions": "dotnet run --project ./b-Code/Compago.Tests/Compago.Tests.csproj -c Release -p:NuGetAudit=false -- --dimensions-candidate <候选包路径>",
     "verifyRendering": "dotnet run --project ./b-Code/Compago.Tests/Compago.Tests.csproj -c Release -p:NuGetAudit=false -- --render-candidate <候选包路径> ./b-Samples/NutFamilies/M10x1.25-nylon.step",
     "verifyToolboxSpringWashers": "pwsh -NoProfile -File ./b-Code/Compago/eng/Test-CompagoToolboxSpringWashers.ps1 -EngineDirectory <引擎目录> -OutputDirectory <验证目录>",
@@ -77,7 +90,7 @@
   "externalDependencies": [
     "HistoryVulcan 7.0 或更新的 nupkg 宿主发布快照",
     "HistoryAurora（可选，用于渲染只读目录页）",
-    ".NET 8 SDK 与 Windows Desktop Runtime（目标框架 net8.0-windows）",
+    ".NET 8 SDK 与 Windows Desktop Runtime（目标框架 net8.0-windows），模型调试台使用 ASP.NET Core Runtime 8",
     "OCCT 7.9.3 Windows x64 合并 SDK、MSVC、CMake 和 Ninja（构建候选包）",
     "Microsoft Visual C++ x64 Redistributable（执行 OCCT 生成器）"
   ],
@@ -102,10 +115,16 @@
       "files": [
         "Compago.dll",
         "Compago.xml",
+        "Compago.HexNut.Model.dll",
+        "Compago.Parts.dll",
+        "Compago.ModelApi.dll",
         "module.manifest.json",
         "engine/Compago.Engine.dll",
         "engine/Compago.Engine.deps.json",
         "engine/Compago.Engine.runtimeconfig.json",
+        "engine/Compago.HexNut.Model.dll",
+        "engine/Compago.Parts.dll",
+        "engine/Compago.ModelApi.dll",
         "engine/compago_occt.dll",
         "engine/TKBO.dll",
         "engine/TKBool.dll",

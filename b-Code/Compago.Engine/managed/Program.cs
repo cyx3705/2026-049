@@ -20,6 +20,12 @@ try
         return 0;
     }
 
+    if (args is ["--mesh-step", var meshStep, var meshOutput])
+    {
+        StandardViewRenderer.Mesh(meshStep, meshOutput);
+        return 0;
+    }
+
     if (args is ["--verify", var directory])
     {
         Directory.CreateDirectory(directory);
@@ -57,7 +63,7 @@ try
     if (args is ["--build-nut-report", var size, var nutType, var nutStep, var nutReport])
     {
         var specification = HexNutSpecs.Resolve(size, nutType);
-        var report = HexNut.WriteVerifiedStep(specification, nutStep);
+        var report = HexNutStep.WriteVerifiedStep(specification, nutStep);
         File.WriteAllText(nutReport, JsonSerializer.Serialize(report));
         return 0;
     }
@@ -65,15 +71,25 @@ try
     if (args is ["--build-screw-report", var screwSize, var screwLength, var screwHead, var screwStep, var screwReport])
     {
         var specification = ScrewSpecs.Resolve(screwSize, screwLength, screwHead);
-        var report = Screw.WriteVerifiedStep(specification, screwStep);
+        var report = FastenerScrewStep.WriteVerifiedStep(specification, screwStep);
         File.WriteAllText(screwReport, JsonSerializer.Serialize(report));
+        return 0;
+    }
+
+    if (args is ["--build-lead-screw-report", var leadDiameter, var leadPitch, var leadLength, var leadStarts, var leadHand,
+        .. var leadOutput] && leadOutput.Length is 2 or 3)
+    {
+        var endStyle = leadOutput.Length == 3 ? leadOutput[0] : TransmissionLeadScrew.DefaultEndStyle;
+        var report = TransmissionLeadScrewStep.WriteVerifiedStep(Parse(leadDiameter), Parse(leadPitch), Parse(leadLength),
+            int.Parse(leadStarts, CultureInfo.InvariantCulture), leadHand, leadOutput[^2], endStyle);
+        File.WriteAllText(leadOutput[^1], JsonSerializer.Serialize(report));
         return 0;
     }
 
     if (args is ["--build-washer-report", var washerSize, var washerType, var washerStep, var washerReport])
     {
         var specification = WasherSpecs.Resolve(washerSize, washerType);
-        var report = Washer.WriteVerifiedStep(specification, washerStep);
+        var report = FastenerWasherStep.WriteVerifiedStep(specification, washerStep);
         File.WriteAllText(washerReport, JsonSerializer.Serialize(report));
         return 0;
     }
@@ -81,22 +97,7 @@ try
     if (args is ["--build-bearing-family-report", var bearingType, var bearingSize, var closure, var bearingStep, var bearingReport])
     {
         var specification = BearingSpecs.Resolve(bearingType, bearingSize, closure);
-        var report = specification.Type switch
-        {
-            BearingSpecs.DeepGrooveBall or BearingSpecs.FlangedMiniatureBall or BearingSpecs.InstrumentPrecisionBall
-                or BearingSpecs.MagnetoE or BearingSpecs.MagnetoEn
-                => DeepGrooveBearing.WriteVerifiedStep(specification, bearingStep),
-            BearingSpecs.AngularContactBall or BearingSpecs.CylindricalRoller or BearingSpecs.InstrumentPrecisionRoller
-                => OpenBearing.WriteVerifiedStep(specification, bearingStep),
-            BearingSpecs.SelfAligningBall or BearingSpecs.SphericalRoller or BearingSpecs.DoubleRowAngularContactBall
-                or BearingSpecs.DoubleRowDeepGrooveBall or BearingSpecs.CylindricalRollerNn or BearingSpecs.CylindricalRollerNnu
-                => DoubleRowBearing.WriteVerifiedStep(specification, bearingStep),
-            BearingSpecs.ThrustCylindricalRoller or BearingSpecs.ThrustNeedleRoller or BearingSpecs.ThrustSphericalRoller
-                => ThrustRollerBearing.WriteVerifiedStep(specification, bearingStep),
-            BearingSpecs.NeedleRollerRna or BearingSpecs.NeedleRollerHk or BearingSpecs.NeedleRollerK
-                => RadialNeedleBearing.WriteVerifiedStep(specification, bearingStep),
-            _ => CatalogBearing.WriteVerifiedStep(specification, bearingStep),
-        };
+        var report = StandardBearingStep.WriteVerifiedStep(specification, bearingStep);
         File.WriteAllText(bearingReport, JsonSerializer.Serialize(report));
         return 0;
     }
@@ -104,28 +105,28 @@ try
     if (args is ["--build-ring-report", var ringType, var ringSize, var ringStep, var ringReport])
     {
         var selection = RingSpecs.Resolve(ringType, ringSize);
-        File.WriteAllText(ringReport, JsonSerializer.Serialize(RingModel.WriteVerifiedStep(selection, ringStep)));
+        File.WriteAllText(ringReport, JsonSerializer.Serialize(FastenerRingStep.WriteVerifiedStep(selection, ringStep)));
         return 0;
     }
 
     if (args is ["--build-o-ring-report", var series, var oRingSize, var oRingStep, var oRingReport])
     {
         var selection = ORingSpecs.Resolve(series, oRingSize);
-        File.WriteAllText(oRingReport, JsonSerializer.Serialize(ORingModel.WriteVerifiedStep(selection, oRingStep)));
+        File.WriteAllText(oRingReport, JsonSerializer.Serialize(SealORingStep.WriteVerifiedStep(selection, oRingStep)));
         return 0;
     }
 
     if (args is ["--build-seal-report", var sealType, var sealSize, var sealStep, var sealReport])
     {
         var selection = SealSpecs.Resolve(sealType, sealSize);
-        File.WriteAllText(sealReport, JsonSerializer.Serialize(SealModel.WriteVerifiedStep(selection, sealStep)));
+        File.WriteAllText(sealReport, JsonSerializer.Serialize(ReciprocatingSealStep.WriteVerifiedStep(selection, sealStep)));
         return 0;
     }
 
     if (args is ["--build-key-pin-report", var kind, var type, var partSize, var length, var step, var json])
     {
         var spec = KeyPinSpecs.Resolve(kind, type, partSize, length == "-" ? null : length);
-        File.WriteAllText(json, JsonSerializer.Serialize(KeyPinModel.WriteVerifiedStep(spec, step)));
+        File.WriteAllText(json, JsonSerializer.Serialize(KeyPinStep.WriteVerifiedStep(spec, step)));
         return 0;
     }
 
@@ -133,7 +134,7 @@ try
     {
         var lengthMm = Parse(profileLength);
         var section = AluminumProfileSpecs.Resolve(profileSection, lengthMm);
-        var report = AluminumProfile.WriteVerifiedStep(section, lengthMm, profileStep);
+        var report = ProfileAluminumStep.WriteVerifiedStep(section, lengthMm, profileStep);
         File.WriteAllText(profileReport, JsonSerializer.Serialize(report));
         return 0;
     }
@@ -141,7 +142,7 @@ try
     if (args is ["--build-bracket-report", var model, var bracketStep, var bracketReport])
     {
         var spec = ProfileBracketSpecs.Resolve(model);
-        File.WriteAllText(bracketReport, JsonSerializer.Serialize(ProfileBracket.WriteVerifiedStep(spec, bracketStep)));
+        File.WriteAllText(bracketReport, JsonSerializer.Serialize(ProfileBracketStep.WriteVerifiedStep(spec, bracketStep)));
         return 0;
     }
 
@@ -149,7 +150,7 @@ try
     {
         var spec = ProfileBracketSpecs.Resolve(kitModel);
         var mount = ProfileBracketSpecs.ResolveHardware(spec, kitType);
-        File.WriteAllText(kitReport, JsonSerializer.Serialize(ProfileBracket.WriteVerifiedStep(spec, kitStep, mount)));
+        File.WriteAllText(kitReport, JsonSerializer.Serialize(ProfileBracketStep.WriteVerifiedStep(spec, kitStep, mount)));
         return 0;
     }
 
@@ -157,14 +158,14 @@ try
         var profileNutStep, var profileNutReport])
     {
         var selection = ProfileTNutSpecs.Resolve(profileNutType, Parse(nutSeries), Parse(nutSlot), Parse(nutThread));
-        File.WriteAllText(profileNutReport, JsonSerializer.Serialize(ProfileTNut.WriteVerifiedStep(selection, profileNutStep)));
+        File.WriteAllText(profileNutReport, JsonSerializer.Serialize(ProfileTNutStep.WriteVerifiedStep(selection, profileNutStep)));
         return 0;
     }
 
     if (args is ["--build-leveling-foot-report", var footDia, var footThread, var footLength, var footStep, var footReport])
     {
         var spec = LevelingFootSpecs.Resolve(Parse(footDia), Parse(footThread), Parse(footLength));
-        File.WriteAllText(footReport, JsonSerializer.Serialize(LevelingFoot.WriteVerifiedStep(spec, footStep)));
+        File.WriteAllText(footReport, JsonSerializer.Serialize(ProfileLevelingFootStep.WriteVerifiedStep(spec, footStep)));
         return 0;
     }
 
@@ -175,16 +176,18 @@ try
         var layout = ProfileMachineFrameSpecs.Resolve(Parse(frameLength), Parse(frameWidth), Parse(frameHeight),
             frameMode, framePitch == "-" ? null : Parse(framePitch), frameRatio == "-" ? null : Parse(frameRatio),
             frameScrewHead);
-        File.WriteAllText(frameOutput[^1], JsonSerializer.Serialize(ProfileMachineFrame.WriteVerifiedStep(layout, frameOutput[^2])));
+        File.WriteAllText(frameOutput[^1], JsonSerializer.Serialize(ProfileMachineFrameStep.WriteVerifiedStep(layout, frameOutput[^2])));
         return 0;
     }
 
     Console.Error.WriteLine("       Compago --build-key-pin-report <key|pin> <type> <size> <length|-> <path.step> <report.json>");
     Console.Error.WriteLine("Usage: Compago --verify <directory>");
     Console.Error.WriteLine("       Compago --render-step <model.step> <new-output-directory> <true|false>");
+    Console.Error.WriteLine("       Compago --mesh-step <model.step> <preview.stl>");
     Console.Error.WriteLine("       Compago --render-mcp");
     Console.Error.WriteLine("       Compago --build <shaft-diameter-mm> <bearing-spacing-mm> <path.step>");
     Console.Error.WriteLine("       Compago --build-screw-report <size> <length-mm> <head> <path.step> <report.json>");
+    Console.Error.WriteLine("       Compago --build-lead-screw-report <diameter-mm> <pitch-mm> <length-mm> <starts> <right|left> [plain|mounted] <path.step> <report.json>");
     Console.Error.WriteLine("       Compago --build-washer-report <size> <type> <path.step> <report.json>");
     Console.Error.WriteLine("       Compago --build-bearing-family-report <type> <size> <closure> <path.step> <report.json>");
     Console.Error.WriteLine("       Compago --build-aluminum-profile-report <section> <length-mm> <path.step> <report.json>");

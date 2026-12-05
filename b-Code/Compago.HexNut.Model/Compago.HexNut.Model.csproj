@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <CompagoHexNutSource Condition="'$(CompagoHexNutSource)' == ''">$(MSBuildThisFileDirectory)..\..\z-零件库\HexNut.cs</CompagoHexNutSource>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(CompagoHexNutSource)" Link="HexNut.cs" />
+    <ProjectReference Include="..\Compago.ModelApi\Compago.ModelApi.csproj" />
+  </ItemGroup>
+</Project>

@@ -38,7 +38,7 @@ $notices = @{
 foreach ($item in $project.publish.package.files | Where-Object { $_ -like 'engine/*' }) {
     $file = $item.Substring('engine/'.Length)
     $target = Join-Path $engine $file
-    if ($file -like 'Compago.Engine.*') {
+    if ($file -like 'Compago.Engine.*' -or $file -in 'Compago.Parts.dll', 'Compago.HexNut.Model.dll', 'Compago.ModelApi.dll') {
         if (!(Test-Path -LiteralPath $target -PathType Leaf)) { throw "Missing managed output: $target" }
         continue
     }

@@ -7,7 +7,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $engineDir = (Resolve-Path -LiteralPath $EngineDirectory).Path
 $engine = Join-Path $engineDir 'Compago.Engine.dll'
-$catalog = Get-Content -Raw -Encoding utf8 (Join-Path $PSScriptRoot '../../Compago.Engine/managed/SealCatalog.json') | ConvertFrom-Json
+$catalog = Get-Content -Raw -Encoding utf8 (Join-Path $PSScriptRoot '../../../z-零件库/规格/SealCatalog.json') | ConvertFrom-Json
 $run = New-Item -ItemType Directory -Path (Join-Path $OutputDirectory ([guid]::NewGuid().ToString('N'))) -Force
 $previousPath = $env:PATH
 try {

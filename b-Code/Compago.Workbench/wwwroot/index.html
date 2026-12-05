@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Compago · 模型调试台</title>
+  <link rel="stylesheet" href="/workbench.css">
+  <script src="/mesh-view.js" defer></script>
+  <script src="/workbench.js" defer></script>
+</head>
+<body>
+  <main class="bench" id="bench">
+    <section class="preview-pane" id="preview-pane" aria-label="模型预览">
+      <div class="render-area">
+        <canvas id="render" tabindex="0" aria-label="三维模型。拖动或用方向键旋转，滚轮或加减键缩放。" hidden></canvas>
+        <img id="render-image" alt="带毫米刻度的四视图" hidden>
+        <p id="render-status" role="status" aria-live="polite">正在生成模型…</p>
+      </div>
+      <div class="controls">
+        <label class="control"><span>类别</span><select id="category" disabled></select></label>
+        <label class="control"><span>指令</span><select id="model" disabled></select></label>
+        <div id="fields" class="fields"></div>
+        <details id="more-parameters" class="more-parameters" hidden>
+          <summary>其他参数</summary>
+          <div id="extra-fields" class="fields"></div>
+        </details>
+      </div>
+      <details id="console" class="console" hidden>
+        <summary>构建与生成日志</summary>
+        <pre id="log">等待运行</pre>
+      </details>
+    </section>
+    <div id="splitter" class="splitter" role="separator" tabindex="0" aria-label="调整预览和代码的高度比例"
+      aria-orientation="horizontal" aria-controls="preview-pane editor-pane" aria-valuemin="0"
+      aria-valuemax="100" aria-valuenow="58"></div>
+    <section class="editor-pane" id="editor-pane" aria-label="指令定义代码">
+      <div class="edit-surface">
+        <pre id="gutter" class="gutter" aria-hidden="true"></pre>
+        <div class="code-column">
+          <pre id="highlight" class="code code-highlight" aria-hidden="true"></pre>
+          <textarea id="editor" class="code" spellcheck="false" autocapitalize="off"
+            autocomplete="off" aria-label="Compago 指令定义 C# 源码" wrap="off" disabled></textarea>
+        </div>
+      </div>
+      <div class="editor-footer">
+        <div><span id="save-status" role="status">正在读取工作区</span>
+          <button id="reload" class="quiet" type="button" hidden>重读文件</button></div>
+        <span id="cursor">Ln 1, Col 1</span>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

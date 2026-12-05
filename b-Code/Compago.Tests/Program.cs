@@ -48,6 +48,9 @@ static async Task TestHostLoadsPackage()
                      "module.manifest.json",
                      manifest.GetProperty("artifact").GetString()!,
                      manifest.GetProperty("docs").GetString()!,
+                     "Compago.HexNut.Model.dll",
+                     "Compago.Parts.dll",
+                     "Compago.ModelApi.dll",
                  })
         {
             var from = Path.Combine(AppContext.BaseDirectory, file);
@@ -66,7 +69,7 @@ static async Task TestHostLoadsPackage()
             "宿主没有接上模块：" + string.Join("；", module.GetProperty("attachFailures").EnumerateArray().Select(item => item.GetString()))
             + "；诊断：" + string.Join("；", reply.GetProperty("diagnostics").EnumerateArray().Select(item => item.GetString())));
         Equal(CompagoIdentity.Name, module.GetProperty("name").GetString());
-        Equal(19, module.GetProperty("commandCount").GetInt32());
+        Equal(20, module.GetProperty("commandCount").GetInt32());
 
         var page = (await ReadPageProtocol(archive, "compago.ui.describe")).GetProperty("pages")[0];
         Equal(CompagoIdentity.Domain, page.GetProperty("id").GetString());
@@ -145,6 +148,18 @@ static async Task TestHostLoadsPackage()
         Equal("机台", profiles[4].GetProperty("title").GetString());
         Equal("compago.profile.machine_frame", profiles[4].GetProperty("command").GetString());
         Equal("length_mm, width_mm, height_mm, mode, bay_length_mm, bay_ratio, tabletop_screw_head", profiles[4].GetProperty("parameters").GetString());
+        var transmission = await ReadPageProtocol(archive, "compago.ui.data category=传动件");
+        Equal(1, transmission.GetArrayLength());
+        Equal("compago.transmission.lead_screw", transmission[0].GetProperty("command").GetString());
+        Equal("diameter_mm, pitch_mm, length_mm, starts, hand, end_style", transmission[0].GetProperty("parameters").GetString());
+        await ExpectRejection(archive, "compago.transmission.lead_screw diameter_mm=16 pitch_mm=2 length_mm=40", "Tr16×4");
+        await ExpectRejection(archive, "compago.transmission.lead_screw diameter_mm=16 pitch_mm=4 length_mm=4", "length_mm");
+        await ExpectRejection(archive, "compago.transmission.lead_screw diameter_mm=16 pitch_mm=4 length_mm=1000.1", "length_mm");
+        await ExpectRejection(archive, "compago.transmission.lead_screw diameter_mm=16 pitch_mm=4 length_mm=40 starts=3", "starts");
+        await ExpectRejection(archive, "compago.transmission.lead_screw diameter_mm=16 pitch_mm=4 length_mm=40 hand=both", "hand");
+        await ExpectRejection(archive, "compago.transmission.lead_screw diameter_mm=16 pitch_mm=4 length_mm=40 size=Tr16x4", "未知参数");
+        await ExpectRejection(archive, "compago.transmission.lead_screw diameter_mm=18 pitch_mm=4 length_mm=300 end_style=mounted", "Tr16×4");
+        await ExpectRejection(archive, "compago.transmission.lead_screw diameter_mm=16 pitch_mm=4 length_mm=70.9 end_style=mounted", "71–1000");
         await ExpectRejection(archive, "compago.profile.machine_frame length_mm=2100 width_mm=850 height_mm=900 tabletop_screw_head=round", "tabletop_screw_head");
         await ExpectRejection(archive, "compago.profile.machine_frame length_mm=350 width_mm=850 height_mm=900", "400–6000");
         await ExpectRejection(archive, "compago.profile.machine_frame length_mm=2100 width_mm=850 height_mm=900 mode=fixed_bay bay_ratio=1.5", "请省略 bay_ratio");
