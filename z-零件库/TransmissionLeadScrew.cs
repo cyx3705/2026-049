@@ -62,9 +62,35 @@ internal static class TransmissionLeadScrew
         return section;
     }
 
-    // 将经过轴线的 30° 牙型换算成端面轮廓，再沿 Z 轴旋转拉伸。
     internal static Shape Build(Geometry geometry, double majorDiameterMm, double pitchDiameterMm,
         double rootDiameterMm, double pitchMm, double lengthMm, int starts, bool leftHand)
+    {
+        var thread = BuildThread(geometry, majorDiameterMm, pitchDiameterMm, rootDiameterMm, pitchMm,
+            lengthMm, starts, leftHand);
+        var majorRadius = majorDiameterMm / 2;
+        var rootRadius = rootDiameterMm / 2;
+
+        // GB/T 32537 §4.3. The cone reaches just below the root so both end faces have a clean circular rim.
+        const double toolExtension = 0.1;
+        var endRadius = rootRadius - EndRadialClearanceMm;
+        var chamferDepth = majorRadius - endRadius;
+        var envelope = geometry.RevolveMeridian(0, [
+            SketchEdge.LineAt(0, -toolExtension),
+            SketchEdge.LineAt(endRadius - toolExtension, -toolExtension),
+            SketchEdge.LineAt(majorRadius + toolExtension, chamferDepth + toolExtension),
+            SketchEdge.LineAt(majorRadius + toolExtension, lengthMm - chamferDepth - toolExtension),
+            SketchEdge.LineAt(endRadius - toolExtension, lengthMm + toolExtension),
+            SketchEdge.LineAt(0, lengthMm + toolExtension),
+        ]);
+        // Keep the revolution seam offset from the twist sketch's first edge.
+        var tool = geometry.Reorient(envelope, 0, 0, 1, Math.PI / 7);
+        return geometry.Intersect(thread, tool);
+    }
+
+    // 将经过轴线的 30° 牙型换算成端面轮廓，再沿 Z 轴旋转拉伸。
+    internal static Shape BuildThread(Geometry geometry, double majorDiameterMm, double pitchDiameterMm,
+        double rootDiameterMm, double pitchMm, double lengthMm, int starts, bool leftHand,
+        double axialFlankClearanceMm = 0)
     {
         var majorRadius = majorDiameterMm / 2;
         var pitchRadius = pitchDiameterMm / 2;
@@ -73,7 +99,7 @@ internal static class TransmissionLeadScrew
         var leadMm = pitchMm * starts;
         var startSpacing = Math.Tau / starts;
         double HalfAngleAt(double radius) =>
-            (pitchMm / 4 + (radius - pitchRadius) * flankSlope) * Math.Tau / leadMm;
+            (pitchMm / 4 + (radius - pitchRadius) * flankSlope - axialFlankClearanceMm) * Math.Tau / leadMm;
         static (double X, double Y) PointAt(double radius, double angle) =>
             (radius * Math.Cos(angle), radius * Math.Sin(angle));
 
@@ -91,23 +117,7 @@ internal static class TransmissionLeadScrew
             section.SpiralTo(rootStart.X, rootStart.Y);
         }
         section.CloseLoop();
-        var thread = section.TwistExtrude(geometry, pitchRadius, lengthMm, leftHand ? -leadMm : leadMm);
-
-        // GB/T 32537 §4.3. The cone reaches just below the root so both end faces have a clean circular rim.
-        const double toolExtension = 0.1;
-        var endRadius = rootRadius - EndRadialClearanceMm;
-        var chamferDepth = majorRadius - endRadius;
-        var envelope = geometry.RevolveMeridian(0, [
-            SketchEdge.LineAt(0, -toolExtension),
-            SketchEdge.LineAt(endRadius - toolExtension, -toolExtension),
-            SketchEdge.LineAt(majorRadius + toolExtension, chamferDepth + toolExtension),
-            SketchEdge.LineAt(majorRadius + toolExtension, lengthMm - chamferDepth - toolExtension),
-            SketchEdge.LineAt(endRadius - toolExtension, lengthMm + toolExtension),
-            SketchEdge.LineAt(0, lengthMm + toolExtension),
-        ]);
-        // Keep the revolution seam offset from the twist sketch's first edge.
-        var tool = geometry.Reorient(envelope, 0, 0, 1, Math.PI / 7);
-        return geometry.Intersect(thread, tool);
+        return section.TwistExtrude(geometry, pitchRadius, lengthMm, leftHand ? -leadMm : leadMm);
 
         void ArcTo((double X, double Y) through, (double X, double Y) end) =>
             section.ArcTo(through.X, through.Y, end.X, end.Y);

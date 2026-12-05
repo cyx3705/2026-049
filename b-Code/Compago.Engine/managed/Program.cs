@@ -86,6 +86,13 @@ try
         return 0;
     }
 
+    if (args is ["--build-lead-screw-nut-report", var nutOutside, var leadNutLength, var leadNutStep, var leadNutReport])
+    {
+        var report = TransmissionLeadScrewNutStep.WriteVerifiedStep(Parse(nutOutside), Parse(leadNutLength), leadNutStep);
+        File.WriteAllText(leadNutReport, JsonSerializer.Serialize(report));
+        return 0;
+    }
+
     if (args is ["--verify-washers", var washerDirectory])
     {
         FastenerWasherStep.VerifyAll(washerDirectory);
@@ -194,6 +201,7 @@ try
     Console.Error.WriteLine("       Compago --build <shaft-diameter-mm> <bearing-spacing-mm> <path.step>");
     Console.Error.WriteLine("       Compago --build-screw-report <size> <length-mm> <head> <path.step> <report.json>");
     Console.Error.WriteLine("       Compago --build-lead-screw-report <diameter-mm> <pitch-mm> <length-mm> <starts> <right|left> [plain|mounted] <path.step> <report.json>");
+    Console.Error.WriteLine("       Compago --build-lead-screw-nut-report <outside-mm> <length-mm> <path.step> <report.json>");
     Console.Error.WriteLine("       Compago --build-washer-report <size> <type> <path.step> <report.json>");
     Console.Error.WriteLine("       Compago --verify-washers <output-directory>");
     Console.Error.WriteLine("       Compago --build-bearing-family-report <type> <size> <closure> <path.step> <report.json>");

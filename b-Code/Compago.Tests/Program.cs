@@ -69,7 +69,7 @@ static async Task TestHostLoadsPackage()
             "宿主没有接上模块：" + string.Join("；", module.GetProperty("attachFailures").EnumerateArray().Select(item => item.GetString()))
             + "；诊断：" + string.Join("；", reply.GetProperty("diagnostics").EnumerateArray().Select(item => item.GetString())));
         Equal(CompagoIdentity.Name, module.GetProperty("name").GetString());
-        Equal(20, module.GetProperty("commandCount").GetInt32());
+        Equal(21, module.GetProperty("commandCount").GetInt32());
 
         var page = (await ReadPageProtocol(archive, "compago.ui.describe")).GetProperty("pages")[0];
         Equal(CompagoIdentity.Domain, page.GetProperty("id").GetString());
@@ -86,11 +86,10 @@ static async Task TestHostLoadsPackage()
             "只读页面不得声明操作。");
         Equal(0, (await ReadPageProtocol(archive, "compago.ui.actions")).GetProperty("actions").GetArrayLength());
 
-        var category = filter.GetProperty("options")[1].GetString();
-        var rows = await ReadPageProtocol(archive, "compago.ui.data category=" + category);
-        Equal(1, rows.GetArrayLength());
-        Equal("compago.support.twin_bearing", rows[0].GetProperty("command").GetString());
-        var fasteners = await ReadPageProtocol(archive, "compago.ui.data category=" + filter.GetProperty("options")[2].GetString());
+        var categories = filter.GetProperty("options").EnumerateArray().Select(option => option.GetString()).ToArray();
+        True(categories.Contains("传动件") && !categories.Contains("轴承") && !categories.Contains("轴承座"),
+            "丝杆、丝杆螺母、轴承和轴承座应归在传动件。");
+        var fasteners = await ReadPageProtocol(archive, "compago.ui.data category=紧固件");
         Equal(6, fasteners.GetArrayLength());
         Equal("compago.fastener.ring", fasteners[5].GetProperty("command").GetString());
         Equal("type, nominal_mm", fasteners[5].GetProperty("parameters").GetString());
@@ -116,11 +115,6 @@ static async Task TestHostLoadsPackage()
         Equal("垫圈", fasteners[2].GetProperty("title").GetString());
         Equal("compago.fastener.washer", fasteners[2].GetProperty("command").GetString());
         Equal("type, nominal_mm", fasteners[2].GetProperty("parameters").GetString());
-        var bearings = await ReadPageProtocol(archive, "compago.ui.data category=" + filter.GetProperty("options")[3].GetString());
-        Equal(1, bearings.GetArrayLength());
-        Equal("轴承", bearings[0].GetProperty("title").GetString());
-        Equal("compago.bearing.generate", bearings[0].GetProperty("command").GetString());
-        Equal("type, bore_mm, outside_mm, width_mm, closure", bearings[0].GetProperty("parameters").GetString());
         var seals = await ReadPageProtocol(archive, "compago.ui.data category=密封件");
         Equal(2, seals.GetArrayLength());
         Equal("compago.seal.generate", seals[0].GetProperty("command").GetString());
@@ -149,9 +143,17 @@ static async Task TestHostLoadsPackage()
         Equal("compago.profile.machine_frame", profiles[4].GetProperty("command").GetString());
         Equal("length_mm, width_mm, height_mm, mode, bay_length_mm, bay_ratio, tabletop_screw_head", profiles[4].GetProperty("parameters").GetString());
         var transmission = await ReadPageProtocol(archive, "compago.ui.data category=传动件");
-        Equal(1, transmission.GetArrayLength());
+        Equal(4, transmission.GetArrayLength());
         Equal("compago.transmission.lead_screw", transmission[0].GetProperty("command").GetString());
         Equal("diameter_mm, pitch_mm, length_mm, starts, hand, end_style", transmission[0].GetProperty("parameters").GetString());
+        Equal("compago.transmission.lead_screw_nut", transmission[1].GetProperty("command").GetString());
+        Equal("outside_mm, length_mm", transmission[1].GetProperty("parameters").GetString());
+        Equal("轴承", transmission[2].GetProperty("title").GetString());
+        Equal("compago.bearing.generate", transmission[2].GetProperty("command").GetString());
+        Equal("type, bore_mm, outside_mm, width_mm, closure", transmission[2].GetProperty("parameters").GetString());
+        Equal("compago.support.twin_bearing", transmission[3].GetProperty("command").GetString());
+        await ExpectRejection(archive, "compago.transmission.lead_screw_nut outside_mm=18", "outside_mm");
+        await ExpectRejection(archive, "compago.transmission.lead_screw_nut length_mm=12", "length_mm");
         await ExpectRejection(archive, "compago.transmission.lead_screw diameter_mm=16 pitch_mm=2 length_mm=40", "Tr16×4");
         await ExpectRejection(archive, "compago.transmission.lead_screw diameter_mm=16 pitch_mm=4 length_mm=4", "length_mm");
         await ExpectRejection(archive, "compago.transmission.lead_screw diameter_mm=16 pitch_mm=4 length_mm=1000.1", "length_mm");

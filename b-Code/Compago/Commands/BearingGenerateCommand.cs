@@ -10,7 +10,7 @@ internal static class BearingGenerateCommand
     internal static CommandDescriptor Create(IModuleContext context) => new()
     {
         Name = Name,
-        CommandClass = "bearing",
+        CommandClass = "transmission",
         Summary = "按离散安装尺寸和端部形式生成轴承 STEP 装配",
         Example = Name + " type=deep_groove_ball bore_mm=25 outside_mm=52 width_mm=15 closure=shield",
         Parameters =

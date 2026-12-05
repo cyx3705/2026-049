@@ -11,7 +11,7 @@ internal static class SupportTwinBearingCommand
     internal static CommandDescriptor Create(IModuleContext context) => new()
     {
         Name = Name,
-        CommandClass = "support",
+        CommandClass = "transmission",
         Summary = "生成双列轴承座并导出保留装配层级的 STEP",
         Example = Name + " shaft_diameter_mm=25 spacing_mm=84",
         Parameters =

@@ -203,7 +203,7 @@ internal static class TransmissionLeadScrewStep
         };
     }
 
-    private static unsafe double[] Intersections(Shape shape, double x, double y, double z,
+    internal static unsafe double[] Intersections(Shape shape, double x, double y, double z,
         double dx, double dy, double dz, double from, double to)
     {
         Span<double> distances = stackalloc double[16];
@@ -214,7 +214,7 @@ internal static class TransmissionLeadScrewStep
         }
     }
 
-    private static void Match(double measured, double expected, string name, double tolerance = 0.005)
+    internal static void Match(double measured, double expected, string name, double tolerance = 0.005)
     {
         if (!(Math.Abs(measured - expected) <= tolerance))
             throw new InvalidOperationException($"STEP {name}应为 {expected:0.#####} mm，回读 {measured:0.#####} mm。");

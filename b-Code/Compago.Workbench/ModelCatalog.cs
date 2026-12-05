@@ -16,7 +16,6 @@ internal static class ModelCatalog
 {
     internal static readonly ModelPreset[] All =
     [
-        new("compago.support.twin_bearing", "轴承座", "双列轴承座", "TwinBearingSupport.cs"),
         new("compago.fastener.nut", "紧固件", "螺母", "HexNut.cs"),
         new("compago.fastener.screw", "紧固件", "螺钉", "FastenerScrew.cs"),
         new("compago.fastener.washer", "紧固件", "垫圈", "FastenerWasher.cs"),
@@ -37,7 +36,6 @@ internal static class ModelCatalog
         new("compago.fastener.pin", "紧固件", "销", "FastenerPin.cs"),
         new("compago.fastener.ring", "紧固件", "挡圈", "FastenerRing.cs"),
         new("compago.fastener.ring", "紧固件", "开口挡圈", "OpenRetainingRing.cs") { FixedType = "e_ring" },
-        new("compago.bearing.generate", "轴承", "轴承", "StandardBearing.cs"),
         new("compago.profile.aluminum", "型材", "铝型材", "ProfileAluminum.cs"),
         new("compago.profile.bracket", "型材", "角码", "ProfileBracket.cs"),
         new("compago.profile.t_nut", "型材", "T 型螺母", "ProfileTNut.cs"),
@@ -50,6 +48,9 @@ internal static class ModelCatalog
         {
             PreviewTimeoutMinutes = 6,
         },
+        new("compago.transmission.lead_screw_nut", "传动件", "梯形丝杆螺母", "TransmissionLeadScrewNut.cs"),
+        new("compago.bearing.generate", "传动件", "轴承", "StandardBearing.cs"),
+        new("compago.support.twin_bearing", "传动件", "双列轴承座", "TwinBearingSupport.cs"),
     ];
 
     private static ModelPreset ToothedWasher(string type, string title, string nominal = "2.5") =>

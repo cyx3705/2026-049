@@ -10,11 +10,9 @@ public sealed class CompagoModule : IModuleContextAware
         ArgumentNullException.ThrowIfNull(context);
         CompagoPage.Entry[] catalog =
         [
-            new("双列轴承座", "轴承座", SupportTwinBearingCommand.Create(context)),
             new("螺母", "紧固件", FastenerNutCommand.Create(context)),
             new("螺钉", "紧固件", FastenerScrewCommand.Create(context)),
             new("垫圈", "紧固件", FastenerWasherCommand.Create(context)),
-            new("轴承", "轴承", BearingGenerateCommand.Create(context)),
             new("键", "紧固件", FastenerKeyCommand.Create(context)),
             new("销", "紧固件", FastenerPinCommand.Create(context)),
             new("铝型材", "型材", ProfileAluminumCommand.Create(context)),
@@ -27,6 +25,9 @@ public sealed class CompagoModule : IModuleContextAware
             new("O 型圈", "密封件", SealORingCommand.Create(context)),
             new("挡圈", "紧固件", FastenerRingCommand.Create(context)),
             new("梯形丝杆", "传动件", TransmissionLeadScrewCommand.Create(context)),
+            new("梯形丝杆螺母", "传动件", TransmissionLeadScrewNutCommand.Create(context)),
+            new("轴承", "传动件", BearingGenerateCommand.Create(context)),
+            new("双列轴承座", "传动件", SupportTwinBearingCommand.Create(context)),
         ];
 
         context.RegisterCommands(registrar =>
