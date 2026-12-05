@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.24)
+cmake_minimum_required(VERSION 3.22)
 project(CompagoOcct LANGUAGES CXX)
 
 find_package(OpenCASCADE 7.9.3 EXACT CONFIG REQUIRED COMPONENTS
@@ -14,4 +14,9 @@ if(MSVC)
     target_compile_options(compago_occt PRIVATE /W4 /utf-8)
 else()
     target_compile_options(compago_occt PRIVATE -Wall -Wextra -Wpedantic)
+endif()
+
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    set_target_properties(compago_occt PROPERTIES INSTALL_RPATH "$ORIGIN")
+    install(TARGETS compago_occt LIBRARY DESTINATION .)
 endif()

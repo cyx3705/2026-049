@@ -74,6 +74,8 @@
     "verifyMachineFrames": "pwsh -NoProfile -File ./b-Code/Compago/eng/Test-CompagoMachineFrames.ps1 -EngineDirectory <引擎目录> -OutputDirectory <新验证目录>",
     "verifyLeadScrews": "pwsh -NoProfile -File ./b-Code/Compago/eng/Test-CompagoLeadScrews.ps1 -EngineDirectory <引擎目录> -OutputDirectory <新验证目录>",
     "workbench": "pwsh -NoProfile -File ./b-Code/Compago/eng/Start-CompagoWorkbench.ps1 -EngineDirectory <已有原生运行时目录>",
+    "buildLinuxRuntime": "bash ./b-Code/Compago/eng/build-compago-linux-runtime.sh <OCCT-7.9.3源码目录> <Linux构建目录> <运行时输出目录>",
+    "verifyLinuxCandidate": "bash ./b-Code/Compago/eng/test-compago-linux-candidate.sh <候选包路径> <验证输出目录>",
     "verifyDimensions": "dotnet run --project ./b-Code/Compago.Tests/Compago.Tests.csproj -c Release -p:NuGetAudit=false -- --dimensions-candidate <候选包路径>",
     "verifyRendering": "dotnet run --project ./b-Code/Compago.Tests/Compago.Tests.csproj -c Release -p:NuGetAudit=false -- --render-candidate <候选包路径> ./b-Samples/NutFamilies/M10x1.25-nylon.step",
     "verifyToolboxSpringWashers": "pwsh -NoProfile -File ./b-Code/Compago/eng/Test-CompagoToolboxSpringWashers.ps1 -EngineDirectory <引擎目录> -OutputDirectory <验证目录>",
@@ -85,13 +87,15 @@
     "test": "dotnet run --project .\\b-Code\\Compago.Tests\\Compago.Tests.csproj -c Release -p:NuGetAudit=false",
     "verify": "powershell -NoProfile -ExecutionPolicy Bypass -File .\\b-Code\\Test-ProjectContract.ps1 -Instantiation",
     "run": null,
-    "package": "pwsh -NoProfile -File .\\b-Code\\Compago\\eng\\Build-CompagoPackage.ps1 -OcctSdkRoot <SDK解压目录>"
+    "package": "pwsh -NoProfile -File .\\b-Code\\Compago\\eng\\Build-CompagoPackage.ps1 -OcctSdkRoot <Windows SDK解压目录> [-LinuxRuntimeRoot <Linux运行时输出目录>]"
   },
   "externalDependencies": [
     "HistoryVulcan 7.0 或更新的 nupkg 宿主发布快照",
     "HistoryAurora（可选，用于渲染只读目录页）",
     ".NET 8 SDK 与 Windows Desktop Runtime（目标框架 net8.0-windows），模型调试台使用 ASP.NET Core Runtime 8",
     "OCCT 7.9.3 Windows x64 合并 SDK、MSVC、CMake 和 Ninja（构建候选包）",
+    "Linux x64、OCCT 7.9.3 源码、C++17 工具链和 CMake 3.22 或更新版本（构建 Linux OCCT 运行时）",
+    "Linux x64 上的 .NET 8 Runtime 和 Python 3（验收 Linux 候选包）",
     "Microsoft Visual C++ x64 Redistributable（执行 OCCT 生成器）"
   ],
   "contextExclusions": [
@@ -112,6 +116,10 @@
     "sourceManifest": "b-Code\\Compago\\module.manifest.json",
     "package": {
       "project": "b-Code\\Compago\\Compago.csproj",
+      "linuxX64": {
+        "bridge": "libcompago_occt.so",
+        "toolkits": "libTK*.so.7.9"
+      },
       "files": [
         "Compago.dll",
         "Compago.xml",
