@@ -11,7 +11,7 @@ internal static class Verification
 
     internal static List<StepNode> MatchStep(BearingModel model, StepTree tree) => MatchStep(model.Root, tree);
 
-    internal static List<StepNode> MatchStep(Assembly root, StepTree tree)
+    internal static List<StepNode> MatchStep(Definition root, StepTree tree)
     {
         var remaining = tree.ReadNodes();
         var expected = new List<(Definition Definition, string Path, Position World)>();

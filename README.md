@@ -2,7 +2,7 @@
 
 Compago 是 OneHistory 的个人代码化零件与结构库，继承 `0000-002-ModuleReady`。C# 保存零件生成和参数化装配规则，OCCT 执行原生 B-rep 几何运算。
 
-现行的 24 类生成指令与对应 C# 零件/装配源码都在 [z-零件库](z-零件库/)。每类模型的 C# 文件定义建模尺寸和方法，规格表也保存在零件库。调试台保存后会单独编译模型并生成新的 STEP。
+现行的 25 类生成指令与对应 C# 零件/装配源码都在 [z-零件库](z-零件库/)。每类模型的 C# 文件定义建模尺寸和方法，规格表也保存在零件库。调试台保存后会单独编译模型并生成新的 STEP。
 
 首版已在 [TwinBearingSupport.cs](z-零件库/TwinBearingSupport.cs) 验证双列轴承座从 Ø20 / 60 mm 重建到 Ø25 / 84 mm，并以 STEP AP242 保留装配层级和重复实例；现已将轴承座指令全面升级为全系列标准件轴承座。
 
@@ -54,6 +54,16 @@ compago.transmission.pulley section=SPA diameter_mm=125 grooves=2 structure=auto
 ```
 
 依据 GB/T 13575.1（普通 V 带 `Y`/`Z`/`A`/`B`/`C`/`D`/`E`、窄 V 带 `SPZ`/`SPA`/`SPB`/`SPC`）、GB/T 16588（多楔带 `PH`/`PJ`/`PK`/`PL`/`PM`）、GB/T 11358（平带 `FLAT`，支持轮冠凸度）与工业圆带 U 型槽（`R3`–`R12`）生成非同步带类带轮 STEP（不含同步带轮）。支持 `solid`/`web`/`holed`/`spoked` 四种轮体结构（或 `auto` 自动选型）、`a`/`b`/`c` 三种轮毂及可选 GB/T 1095-2003 平键键槽。
+
+## 从 Vulcan 生成配套传动带
+
+```text
+compago.transmission.belt section=SPA length_mm=800 grooves=2 pulley_diameter_mm=125
+compago.transmission.belt section=PK grooves=6 path="M 0,-40 L 150,-40 A 40,40 0 0 1 150,40 L 0,40 A 40,40 0 0 1 0,-40 Z"
+compago.transmission.belt section=FLAT length_mm=200 width_mm=28 thickness_mm=3 closed=false
+```
+
+传动带与带轮共用 24 种槽型规格。普通 V 带、窄 V 带和圆带每槽生成一根，多个带体以 STEP 装配导出。多楔带每槽生成一楔，共用一条带背。无路径时默认生成环形带，指定 `closed=false` 则生成直带。可用点列、JSON 或 SVG 指定带的二维基准线。[参数与验收](b-Office/现行约定.md#带轮配套传动带)
 
 ## 从 Vulcan 生成同步轮与同步带
 

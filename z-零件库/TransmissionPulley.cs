@@ -753,37 +753,9 @@ internal static class TransmissionPulley
 
             case PulleyKind.PolyV:
             {
-                const double beta = 20.0 * Math.PI / 180.0;
-                var sinB = Math.Sin(beta);
-                var cosB = Math.Cos(beta);
-                var rt = sec.TipRadiusMm;
-                var rb = sec.BottomRadiusMm;
-                var rCrestCenter = outerR - rt;
-                var rRootCenter = rootR + rb;
-                var halfTheta = (Math.PI / 2.0 - beta) / 2.0;
-
-                var rTipTan = rCrestCenter + rt * sinB;
-                var zTipDelta = rt * cosB;
-                var rBotTan = rRootCenter - rb * sinB;
-                var zBotDelta = rb * cosB;
-                var rMidCrest = rCrestCenter + rt * Math.Cos(halfTheta);
-                var zMidCrestDelta = rt * Math.Sin(halfTheta);
-
                 AppendFlatRimEnd(contour, outerR, rimStart, rimC, isStart: true);
-                for (var i = 0; i < spec.Grooves; i++)
-                {
-                    var zc = rimStart + sec.EdgeDistanceMm + i * sec.PitchSpacingMm;
-                    var zLeftCrest = zc - sec.PitchSpacingMm / 2.0;
-                    var zRightCrest = zc + sec.PitchSpacingMm / 2.0;
-
-                    contour.Add(ArcAt(outerR, zLeftCrest, rMidCrest, zLeftCrest + zMidCrestDelta));
-                    contour.Add(LineAt(rTipTan, zLeftCrest + zTipDelta));
-                    contour.Add(ArcAt(rBotTan, zc - zBotDelta, rootR, zc));
-                    contour.Add(LineAt(rBotTan, zc + zBotDelta));
-                    contour.Add(ArcAt(rTipTan, zRightCrest - zTipDelta, rMidCrest, zRightCrest - zMidCrestDelta));
-                }
-                var lastRightCrest = rimStart + sec.EdgeDistanceMm + (spec.Grooves - 1) * sec.PitchSpacingMm + sec.PitchSpacingMm / 2.0;
-                contour.Add(LineAt(outerR, lastRightCrest));
+                AppendPolyVGrooves(contour, sec, spec.Grooves, outerR, rootR,
+                    rimStart + sec.EdgeDistanceMm - sec.PitchSpacingMm / 2);
                 AppendFlatRimEnd(contour, outerR, rimEnd, rimC, isStart: false);
                 break;
             }
@@ -859,7 +831,33 @@ internal static class TransmissionPulley
         }
     }
 
-    private static double VGrooveAngleDeg(string designation, double datumDiameterMm) => designation switch
+    internal static void AppendPolyVGrooves(List<SketchEdge> contour, SectionSpec section,
+        int grooves, double outer, double root, double firstCrest)
+    {
+        var pitch = section.PitchSpacingMm;
+        var tip = section.TipRadiusMm;
+        var bottom = section.BottomRadiusMm;
+        var beta = section.GrooveAngleDeg * Math.PI / 360;
+        var (sin, cos) = Math.SinCos(beta);
+        var (midSin, midCos) = Math.SinCos((Math.PI / 2 - beta) / 2);
+        var crestCenter = outer - tip;
+        var rootCenter = root + bottom;
+        for (var groove = 0; groove < grooves; groove++)
+        {
+            var left = firstCrest + groove * pitch;
+            var middle = left + pitch / 2;
+            var right = firstCrest + (groove + 1) * pitch;
+            contour.Add(ArcAt(outer, left, crestCenter + tip * midCos, left + tip * midSin));
+            contour.Add(LineAt(crestCenter + tip * sin, left + tip * cos));
+            contour.Add(ArcAt(rootCenter - bottom * sin, middle - bottom * cos, root, middle));
+            contour.Add(LineAt(rootCenter - bottom * sin, middle + bottom * cos));
+            contour.Add(ArcAt(crestCenter + tip * sin, right - tip * cos,
+                crestCenter + tip * midCos, right - tip * midSin));
+        }
+        contour.Add(LineAt(outer, firstCrest + grooves * pitch));
+    }
+
+    internal static double VGrooveAngleDeg(string designation, double datumDiameterMm) => designation switch
     {
         "Y" => datumDiameterMm <= 60.0 ? 32.0 : (datumDiameterMm <= 80.0 ? 34.0 : 36.0),
         "Z" or "SPZ" => datumDiameterMm <= 80.0 ? 34.0 : 38.0,
@@ -883,7 +881,7 @@ internal static class TransmissionPulley
         _ => 1.6,
     };
 
-    private static double PickFlatDefaultWidth(double diameterMm)
+    internal static double PickFlatDefaultWidth(double diameterMm)
     {
         var target = Math.Clamp(0.35 * diameterMm, 25.0, 200.0);
         return FlatStandardWidthsMm.MinBy(w => Math.Abs(w - target));

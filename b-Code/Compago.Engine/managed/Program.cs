@@ -130,6 +130,25 @@ try
         return 0;
     }
 
+    if (args is ["--build-belt-report", var beltSection, var beltLength, var beltGrooves, var beltWidth,
+        var beltThickness, var beltPulleyDia, var frictionPath, var beltClosed, var beltStep, var beltReport])
+    {
+        var report = TransmissionBeltStep.WriteVerifiedStep(beltSection, Optional(beltLength),
+            int.Parse(beltGrooves, CultureInfo.InvariantCulture), Optional(beltWidth), Optional(beltThickness),
+            Optional(beltPulleyDia), frictionPath == "-" ? null : frictionPath, beltClosed, beltStep);
+        File.WriteAllText(beltReport, JsonSerializer.Serialize(report));
+        return 0;
+
+        static double? Optional(string value) => value == "-" ? null : Parse(value);
+    }
+
+    if (args is ["--verify-belt-pulley-fit", var fitSection, var fitDiameter, var fitGrooves, var fitBelt])
+    {
+        TransmissionBeltStep.VerifyPulleyFit(fitSection, Parse(fitDiameter),
+            int.Parse(fitGrooves, CultureInfo.InvariantCulture), fitBelt);
+        return 0;
+    }
+
     if (args is ["--build-timing-pulley-report", var tpSection, var tpTeeth, var tpWidth,
         var tpFlange, var tpStructure, var tpHub, var tpBore, var tpKeyway, var tpStep, var tpReport])
     {
