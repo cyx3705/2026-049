@@ -2,17 +2,19 @@
 
 Compago 是 OneHistory 的个人代码化零件与结构库，继承 `0000-002-ModuleReady`。C# 保存零件生成和参数化装配规则，OCCT 执行原生 B-rep 几何运算。
 
-现行的 23 类零件和装配都在 [z-零件库](z-零件库/)。每类模型的 C# 文件定义建模尺寸和方法，规格表也保存在零件库。调试台保存后会单独编译模型并生成新的 STEP。
+现行的 23 类生成指令与对应 C# 零件/装配源码都在 [z-零件库](z-零件库/)。每类模型的 C# 文件定义建模尺寸和方法，规格表也保存在零件库。调试台保存后会单独编译模型并生成新的 STEP。
 
-首版已验证双列轴承座从 Ø20 / 60 mm 重建到 Ø25 / 84 mm，并以 STEP AP242 保留装配层级和重复实例。
+首版已在 [TwinBearingSupport.cs](z-零件库/TwinBearingSupport.cs) 验证双列轴承座从 Ø20 / 60 mm 重建到 Ø25 / 84 mm，并以 STEP AP242 保留装配层级和重复实例；现已将轴承座指令全面升级为全系列标准件轴承座。
 
 ## 从 Vulcan 生成轴承座
 
 ```text
-compago.support.twin_bearing shaft_diameter_mm=25 spacing_mm=84
+compago.support.twin_bearing model=UCP205 include_bearing=true end_cover=none
+compago.support.twin_bearing model=SN506 include_bearing=true end_cover=closed
+compago.support.twin_bearing model=BK12 include_bearing=true
 ```
 
-两个参数的单位都是 mm，`spacing_mm` 是两列轴承的中心距。成功回执包含 STEP 路径、实测尺寸和层级统计。构建与安装候选包见[现行约定](b-Office/现行约定.md)。
+依据 GB/T 7810-2017（带座外球面球轴承 `UCP201`–`215`、`UCPA201`–`210`、`UCF201`–`215`、`UCFL201`–`215`、`UCFC201`–`215`、`UCT201`–`215`）、GB/T 7813-2008（剖分式立式轴承座 `SN505`–`518`）与 JIS B 1192 / FA 丝杠支撑座标准（`BK`/`BF10`–`40`、`EK`/`EF06`–`20`、`FK`/`FF08`–`30`）生成共 13 个系列、144 个型号的标准轴承座 STEP AP242 装配体。支持 `include_bearing=true|false`（完整组件含内配标准轴承、密封圈、锁紧螺钉/螺母与油嘴 vs 仅座体）及外球面座/剖分座可选防护端盖 `end_cover=none|through|closed`。构建与安装候选包见[现行约定](b-Office/现行约定.md)。
 
 ## 从 Vulcan 生成梯形丝杆
 
@@ -26,7 +28,7 @@ compago.transmission.lead_screw diameter_mm=16 pitch_mm=4 length_mm=300 end_styl
 compago.transmission.lead_screw_nut outside_mm=26 length_mm=24
 ```
 
-以上生成配合单头右旋 Tr16×4 丝杆的圆柱螺母，外径和总长可独立调整。梯形丝杆、梯形丝杆螺母、链轮、轴承和双列轴承座在页面中同属「传动件」。[螺母尺寸与验收](b-Office/现行约定.md#梯形丝杆螺母)
+以上生成配合单头右旋 Tr16×4 丝杆的圆柱螺母，外径和总长可独立调整。梯形丝杆、梯形丝杆螺母、链轮、轴承和轴承座在页面中同属「传动件」。[螺母尺寸与验收](b-Office/现行约定.md#梯形丝杆螺母)
 
 ## 从 Vulcan 生成滚子链链轮
 

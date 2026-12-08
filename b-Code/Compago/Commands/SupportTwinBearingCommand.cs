@@ -1,6 +1,6 @@
-using System.Globalization;
 using HistoryVulcan.Core.Commands;
 using HistoryVulcan.Core.Modules;
+using static Compago.StandardBearingHousing;
 
 namespace Compago;
 
@@ -12,35 +12,46 @@ internal static class SupportTwinBearingCommand
     {
         Name = Name,
         CommandClass = "transmission",
-        Summary = "生成双列轴承座并导出保留装配层级的 STEP",
-        Example = Name + " shaft_diameter_mm=25 spacing_mm=84",
+        Summary = "依据 GB/T 7810（UCP/UCF/UCFL/UCT/UCFC/UCPA）、GB/T 7813（SN500）及丝杠支撑座标准（BK/BF/EK/EF/FK/FF）生成标准轴承座 STEP 装配",
+        Example = Name + " model=UCP205 include_bearing=true end_cover=none",
         Parameters =
         [
-            new() { Name = "shaft_diameter_mm", Type = ParamType.Double, Required = true,
-                Description = "阶梯轴轴颈直径，单位 mm，允许 18–26" },
-            new() { Name = "spacing_mm", Type = ParamType.Double, Required = true,
-                Description = "两列轴承的中心距，单位 mm，允许 32–140" },
+            new() { Name = "model", Required = true, AllowedValues = AllowedModels,
+                Description = "标准轴承座型号：外球面带座 UCP201–215、UCF201–215、UCFL201–215、UCT201–215、UCFC201–215、UCPA201–210；剖分立式 SN505–518；丝杠支撑座 BK/BF10–40、EK/EF06–20、FK/FF08–30" },
+            new() { Name = "include_bearing", Type = ParamType.Bool, Default = "true",
+                Description = "是否包含配套标准轴承、密封圈、油嘴与锁紧螺母/卡簧；false 时仅输出轴承座本体" },
+            new() { Name = "end_cover", Default = DefaultEndCover, AllowedValues = AllowedEndCovers,
+                Description = "防护端盖形式：none 无端盖、through 通孔端盖、closed 闷盖（适用 UCP/UCF/UCFL/UCT/UCFC/UCPA 及 SN500 系列）" },
         ],
         Handler = input => ExecuteAsync(input, context.Environment),
     };
 
-    private static async Task<CommandResult> ExecuteAsync(CommandContext input, IModuleEnvironment environment)
+    private static Task<CommandResult> ExecuteAsync(CommandContext input, IModuleEnvironment environment)
     {
-        var diameter = input.GetDouble("shaft_diameter_mm");
-        var spacing = input.GetDouble("spacing_mm");
-        if (!(diameter is >= 18 and <= 26 && spacing is >= 32 and <= 140))
-            return CommandResult.Fail("轴径须为 18–26 mm，两列轴承中心距须为 32–140 mm。");
+        HousingSpec spec;
+        var model = input.RequireString("model");
+        var includeBearing = input.GetBool("include_bearing", true);
+        var endCover = input.GetString("end_cover") ?? DefaultEndCover;
+        try
+        {
+            spec = Resolve(model, includeBearing, endCover);
+        }
+        catch (ArgumentException error)
+        {
+            return Task.FromResult(CommandResult.Fail(error.Message));
+        }
 
-        return await StepExport.RunAsync(input, environment, FormattableString.Invariant($"twin-bearing-d{diameter}-s{spacing}"),
-            ["--build-report", diameter.ToString("R", CultureInfo.InvariantCulture),
-                spacing.ToString("R", CultureInfo.InvariantCulture)],
-            "正在生成轴承座，并回读 STEP 校验装配层级与位姿。",
-            (destination, measurements) =>
-            {
-                var assemblies = measurements.GetProperty("assembly_count").GetInt32();
-                var parts = measurements.GetProperty("part_count").GetInt32();
-                return CommandResult.Ok($"已回读验证 STEP AP242（{assemblies} 个装配节点、{parts} 个实体实例）\n{destination}",
-                    new { step_path = destination, shaft_diameter_mm = diameter, spacing_mm = spacing, measurements });
-            });
+        var fileTag = spec.ProductName.ToLowerInvariant();
+        return StepExport.RunAsync(input, environment, fileTag,
+            [
+                "--build-bearing-housing-report",
+                spec.Model.Designation,
+                spec.IncludeBearing.ToString(),
+                spec.EndCoverId,
+            ],
+            "正在生成标准轴承座并回读校验安装尺寸、轴孔中心高与装配零干涉。",
+            (destination, specification) =>
+                CommandResult.Ok($"已回读验证 {spec.ProductName}（{spec.Model.FamilyLabel}）\n{destination}",
+                    new { step_path = destination, specification }));
     }
 }

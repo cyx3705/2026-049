@@ -33,7 +33,7 @@ public sealed class CompagoModule : IModuleContextAware
             new("同步带", "传动件", TransmissionTimingBeltCommand.Create(context)),
             new("联轴器", "传动件", TransmissionCouplingCommand.Create(context)),
             new("轴承", "传动件", BearingGenerateCommand.Create(context)),
-            new("双列轴承座", "传动件", SupportTwinBearingCommand.Create(context)),
+            new("轴承座", "传动件", SupportTwinBearingCommand.Create(context)),
         ];
 
         context.RegisterCommands(registrar =>

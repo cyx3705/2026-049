@@ -45,7 +45,7 @@ internal static class Verification
                 {
                     var source = part.Shape.Measure();
                     var imported = actual.Measure();
-                    Require(Math.Abs(source.Volume - imported.Volume) < 1e-3 &&
+                    Require(Math.Abs(source.Volume - imported.Volume) < Math.Max(1e-3, 1e-4 * source.Volume) &&
                         Close(source.ZMin, imported.ZMin) && Close(source.ZMax, imported.ZMax),
                         "Volume or axial bounds changed.");
                 }

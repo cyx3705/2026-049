@@ -163,6 +163,14 @@ try
         return 0;
     }
 
+    if (args is ["--build-bearing-housing-report", var bhModel, var bhIncludeBearing, var bhEndCover,
+        var bhStep, var bhReport])
+    {
+        var report = StandardBearingHousingStep.WriteVerifiedStep(bhModel, bool.Parse(bhIncludeBearing), bhEndCover, bhStep);
+        File.WriteAllText(bhReport, JsonSerializer.Serialize(report));
+        return 0;
+    }
+
     if (args is ["--verify-washers", var washerDirectory])
     {
         FastenerWasherStep.VerifyAll(washerDirectory);
@@ -295,6 +303,7 @@ try
     Console.Error.WriteLine("       Compago --build-washer-report <size> <type> <path.step> <report.json>");
     Console.Error.WriteLine("       Compago --verify-washers <output-directory>");
     Console.Error.WriteLine("       Compago --build-bearing-family-report <type> <size> <closure> <path.step> <report.json>");
+    Console.Error.WriteLine("       Compago --build-bearing-housing-report <model> <true|false> <none|through|closed> <path.step> <report.json>");
     Console.Error.WriteLine("       Compago --build-aluminum-profile-report <section> <length-mm> <path.step> <report.json>");
     Console.Error.WriteLine("       Compago --build-bracket-report <model> <path.step> <report.json>");
     Console.Error.WriteLine("       Compago --build-bracket-kit-report <model> <gb|eu> <path.step> <report.json>");

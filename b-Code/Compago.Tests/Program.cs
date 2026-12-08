@@ -169,7 +169,12 @@ static async Task TestHostLoadsPackage()
         Equal("轴承", transmission[8].GetProperty("title").GetString());
         Equal("compago.bearing.generate", transmission[8].GetProperty("command").GetString());
         Equal("type, bore_mm, outside_mm, width_mm, closure", transmission[8].GetProperty("parameters").GetString());
+        Equal("轴承座", transmission[9].GetProperty("title").GetString());
         Equal("compago.support.twin_bearing", transmission[9].GetProperty("command").GetString());
+        Equal("model, include_bearing, end_cover", transmission[9].GetProperty("parameters").GetString());
+        await ExpectRejection(archive, "compago.support.twin_bearing model=BAD", "model");
+        await ExpectRejection(archive, "compago.support.twin_bearing model=UCP205 end_cover=half", "end_cover");
+        await ExpectRejection(archive, "compago.support.twin_bearing model=BK12 end_cover=closed", "支持 end_cover");
         await ExpectRejection(archive, "compago.transmission.coupling model=BAD", "model");
         await ExpectRejection(archive, "compago.transmission.coupling model=LM85 bore_type=Z", "bore_type");
         await ExpectRejection(archive, "compago.transmission.coupling model=LM50 bore1_mm=30", "允许轴孔范围为");
