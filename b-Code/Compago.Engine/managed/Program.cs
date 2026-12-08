@@ -117,6 +117,19 @@ try
         return 0;
     }
 
+    if (args is ["--build-pulley-report", var pulleySection, var pulleyDia, var pulleyGrooves,
+        var pulleyWidth, var pulleyStructure, var pulleyCrowned, var pulleyHub, var pulleyBore,
+        var pulleyKeyway, var pulleyStep, var pulleyReport])
+    {
+        double? widthMm = pulleyWidth == "-" ? null : Parse(pulleyWidth);
+        double? boreMm = pulleyBore == "-" ? null : Parse(pulleyBore);
+        var report = TransmissionPulleyStep.WriteVerifiedStep(pulleySection, Parse(pulleyDia),
+            int.Parse(pulleyGrooves, CultureInfo.InvariantCulture), widthMm, pulleyStructure,
+            pulleyCrowned, pulleyHub, boreMm, bool.Parse(pulleyKeyway), pulleyStep);
+        File.WriteAllText(pulleyReport, JsonSerializer.Serialize(report));
+        return 0;
+    }
+
     if (args is ["--verify-washers", var washerDirectory])
     {
         FastenerWasherStep.VerifyAll(washerDirectory);

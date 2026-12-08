@@ -43,6 +43,8 @@ internal static class TransmissionSprocket
         double HubDiameterMm,
         double OverallLengthMm,
         double BoreDiameterMm,
+        double BoreChamferMm,
+        double HubChamferMm,
         KeywaySpec? Keyway)
     {
         internal string ProductName =>
@@ -73,7 +75,7 @@ internal static class TransmissionSprocket
     internal static readonly string[] AllowedHubTypes = ["a", "b", "c"];
 
     // GB/T 1095-2003 平键键槽剖面尺寸：(适用最大轴径, 键宽 b, 轮毂槽深 t2)
-    private static readonly (double MaxDiameterMm, double WidthMm, double HubDepthMm)[] KeywayTable =
+    internal static readonly (double MaxDiameterMm, double WidthMm, double HubDepthMm)[] KeywayTable =
     [
         (8, 2, 1.0),
         (10, 3, 1.4),
@@ -96,10 +98,26 @@ internal static class TransmissionSprocket
         (200, 45, 10.4),
     ];
 
-    private static readonly double[] PreferredBoresMm =
+    internal static readonly double[] PreferredBoresMm =
     [
         4, 5, 6, 8, 10, 12, 14, 15, 16, 18, 20, 22, 25, 28, 30, 32, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 90, 100
     ];
+
+    internal static double PickPreferredBore(double targetMaxMm)
+    {
+        var bore = PreferredBoresMm.LastOrDefault(candidate => candidate <= targetMaxMm);
+        return bore > 0 ? bore : Math.Max(3.0, Math.Floor(targetMaxMm));
+    }
+
+    internal static KeywaySpec? ResolveKeyway(double boreMm, bool keyway)
+    {
+        if (!keyway)
+            return null;
+        if (boreMm is < 6 or > 200)
+            throw new ArgumentException($"keyway=true 时 bore_mm 须在 6–200 mm（GB/T 1095），当前为 {boreMm:0.##} mm。");
+        var row = KeywayTable.First(entry => boreMm <= entry.MaxDiameterMm);
+        return new(row.WidthMm, row.HubDepthMm);
+    }
 
     internal static SprocketSpec Resolve(string chain, int teeth, int strands = 1, string hubType = DefaultHubType,
         double? boreMm = null, bool keyway = false)
@@ -149,20 +167,10 @@ internal static class TransmissionSprocket
         }
         else
         {
-            var targetMax = 0.45 * outerBoundary;
-            bore = PreferredBoresMm.LastOrDefault(candidate => candidate <= targetMax);
-            if (bore <= 0)
-                bore = Math.Max(3.0, Math.Floor(targetMax));
+            bore = PickPreferredBore(0.45 * outerBoundary);
         }
 
-        KeywaySpec? keywaySpec = null;
-        if (keyway)
-        {
-            if (bore is < 6 or > 200)
-                throw new ArgumentException($"keyway=true 时 bore_mm 须在 6–200 mm（GB/T 1095），当前为 {bore:0.##} mm。");
-            var row = KeywayTable.First(entry => bore <= entry.MaxDiameterMm);
-            keywaySpec = new(row.WidthMm, row.HubDepthMm);
-        }
+        var keywaySpec = ResolveKeyway(bore, keyway);
 
         var requiredRadius = bore / 2.0 + (keywaySpec?.HubDepthMm ?? 0) + minWall;
         var maxAllowedBore = outerBoundary - 2 * ((keywaySpec?.HubDepthMm ?? 0) + minWall);
@@ -196,10 +204,57 @@ internal static class TransmissionSprocket
             }
         }
 
+        var boreWallMm = ((normalizedHub == "a" ? outerBoundary : hubDiameter) - bore) / 2.0;
+        var boreChamfer = ClampChamfer(StandardChamferMm(bore), boreWallMm * 0.38, overallLength * 0.25);
+        var hubChamfer = normalizedHub == "a"
+            ? 0.0
+            : ClampChamfer(StandardChamferMm(hubDiameter), (hubDiameter - bore) * 0.22,
+                (normalizedHub == "b" ? overallLength - overallToothWidth : (overallLength - overallToothWidth) / 2.0) * 0.40);
+
         return new(chainSpec, teeth, strands, normalizedHub,
             Round4(pitchDiameter), Round4(rootDiameter), Round4(seatingDiameter), Round4(tipDiameter),
             Round4(maxShroudDiameter), toothWidth, overallToothWidth, chamferRadius, chamferWidth,
-            hubDiameter, overallLength, Round4(bore), keywaySpec);
+            hubDiameter, overallLength, Round4(bore), boreChamfer, hubChamfer, keywaySpec);
+    }
+
+    // GB/T 6403.4-2008 45° 零件倒角优先系列
+    internal static double StandardChamferMm(double diameterMm) => diameterMm switch
+    {
+        <= 6.0 => 0.5,
+        <= 18.0 => 1.0,
+        <= 30.0 => 1.5,
+        <= 50.0 => 2.0,
+        <= 80.0 => 2.5,
+        _ => 3.0,
+    };
+
+    internal static double ClampChamfer(double nominal, double maxRadial, double maxAxial)
+    {
+        var limited = Math.Min(nominal, Math.Min(maxRadial, maxAxial));
+        var rounded = Math.Round(limited, 1, MidpointRounding.AwayFromZero);
+        return rounded >= 0.2 ? rounded : 0.0;
+    }
+
+    internal static Shape CutChamferedHole(Geometry geometry, Shape body, double diameterMm, double zStart, double lengthMm,
+        double bottomChamferMm, double topChamferMm, double x = 0, double y = 0)
+    {
+        var tool = geometry.Cylinder(diameterMm, zStart - 1.0, lengthMm + 2.0, x, y);
+        var r = diameterMm / 2.0;
+        if (bottomChamferMm > 0)
+        {
+            var cone = geometry.Frustum(r + bottomChamferMm + 0.5, r, bottomChamferMm + 0.5, zStart - 0.5);
+            if (x != 0 || y != 0)
+                cone = geometry.Reorient(cone, 0, 0, 1, 0, x: x, y: y);
+            tool = geometry.Fuse(tool, cone);
+        }
+        if (topChamferMm > 0)
+        {
+            var cone = geometry.Frustum(r, r + topChamferMm + 0.5, topChamferMm + 0.5, zStart + lengthMm - topChamferMm);
+            if (x != 0 || y != 0)
+                cone = geometry.Reorient(cone, 0, 0, 1, 0, x: x, y: y);
+            tool = geometry.Fuse(tool, cone);
+        }
+        return geometry.Cut(body, tool);
     }
 
     internal static Shape Build(Geometry geometry, SprocketSpec spec)
@@ -225,12 +280,19 @@ internal static class TransmissionSprocket
 
         if (spec.HubType is "b" or "c")
         {
-            var hub = geometry.Cylinder(spec.HubDiameterMm, 0, spec.OverallLengthMm);
+            var hc = spec.HubChamferMm;
+            var hr = spec.HubDiameterMm / 2.0;
+            var bottomC = spec.HubType == "c" ? hc : 0.0;
+            var hub = geometry.Cylinder(spec.HubDiameterMm, bottomC, spec.OverallLengthMm - bottomC - hc);
+            if (bottomC > 0)
+                hub = geometry.Fuse(hub, geometry.Frustum(hr - bottomC, hr, bottomC, 0));
+            if (hc > 0)
+                hub = geometry.Fuse(hub, geometry.Frustum(hr, hr - hc, hc, spec.OverallLengthMm - hc));
             body = geometry.Fuse(body, hub);
         }
 
-        var boreTool = geometry.Cylinder(spec.BoreDiameterMm, -1, spec.OverallLengthMm + 2);
-        body = geometry.Cut(body, boreTool);
+        body = CutChamferedHole(geometry, body, spec.BoreDiameterMm, 0, spec.OverallLengthMm,
+            spec.BoreChamferMm, spec.BoreChamferMm);
 
         if (spec.Keyway is { } keyway)
         {

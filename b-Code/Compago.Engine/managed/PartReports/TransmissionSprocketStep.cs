@@ -33,6 +33,17 @@ internal static class TransmissionSprocketStep
         var (tipMeasured, seatingMeasured, boreMeasured) = MeasureTeethAndBore(imported, spec, firstToothMidZ);
         var strandsMeasured = MeasureStrands(imported, spec, toothStartZ);
         var keywayMeasured = MeasureKeyway(imported, spec);
+        double? boreChamferMeasured = null;
+        if (spec.BoreChamferMm >= 0.4)
+        {
+            var zProbe = 0.05;
+            var minR = Math.Max(0.1, spec.BoreDiameterMm / 2.0 - 0.5);
+            var maxR = spec.TipDiameterMm / 2.0 + 1.0;
+            var entryR = Intersections(imported, 0, 0, zProbe, 1, 0, 0, minR, maxR).First();
+            var entryL = Intersections(imported, 0, 0, zProbe, -1, 0, 0, minR, maxR).First();
+            boreChamferMeasured = ((entryR + entryL) - spec.BoreDiameterMm) / 2.0 + zProbe;
+            Match(boreChamferMeasured.Value, spec.BoreChamferMm, "轴孔倒角 C", 0.03);
+        }
         double? hubDiameterMeasured = null;
         if (spec.HubType is "b" or "c")
         {
@@ -48,8 +59,8 @@ internal static class TransmissionSprocketStep
         {
             designation = spec.ProductName,
             standards = keyway
-                ? new[] { "GB/T 1243-2006", "ISO 606:2015", "GB/T 1095-2003" }
-                : new[] { "GB/T 1243-2006", "ISO 606:2015" },
+                ? new[] { "GB/T 1243-2006", "ISO 606:2015", "GB/T 1095-2003", "GB/T 6403.4-2008" }
+                : new[] { "GB/T 1243-2006", "ISO 606:2015", "GB/T 6403.4-2008" },
             chain = spec.Chain.Designation,
             series = spec.Chain.Series,
             pitch_mm = spec.Chain.PitchMm,
@@ -68,12 +79,15 @@ internal static class TransmissionSprocketStep
             hub_diameter_mm = spec.HubType is "b" or "c" ? spec.HubDiameterMm : (double?)null,
             overall_length_mm = spec.OverallLengthMm,
             bore_mm = spec.BoreDiameterMm,
+            bore_chamfer_mm = spec.BoreChamferMm,
+            hub_chamfer_mm = spec.HubType is "b" or "c" ? spec.HubChamferMm : (double?)null,
             keyway = spec.Keyway is { } k ? new { width_mm = k.WidthMm, hub_depth_mm = k.HubDepthMm } : null,
             readback = new
             {
                 tip_diameter_mm = Round(tipMeasured),
                 seating_diameter_mm = Round(seatingMeasured),
                 bore_mm = Round(boreMeasured),
+                bore_chamfer_mm = boreChamferMeasured is { } bc ? Round(bc) : (double?)null,
                 hub_diameter_mm = hubDiameterMeasured is { } hd ? Round(hd) : (double?)null,
                 overall_length_mm = Round(top - bottom),
                 strands = strandsMeasured,

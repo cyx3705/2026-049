@@ -69,7 +69,7 @@ static async Task TestHostLoadsPackage()
             "宿主没有接上模块：" + string.Join("；", module.GetProperty("attachFailures").EnumerateArray().Select(item => item.GetString()))
             + "；诊断：" + string.Join("；", reply.GetProperty("diagnostics").EnumerateArray().Select(item => item.GetString())));
         Equal(CompagoIdentity.Name, module.GetProperty("name").GetString());
-        Equal(23, module.GetProperty("commandCount").GetInt32());
+        Equal(24, module.GetProperty("commandCount").GetInt32());
 
         var page = (await ReadPageProtocol(archive, "compago.ui.describe")).GetProperty("pages")[0];
         Equal(CompagoIdentity.Domain, page.GetProperty("id").GetString());
@@ -143,7 +143,7 @@ static async Task TestHostLoadsPackage()
         Equal("compago.profile.machine_frame", profiles[4].GetProperty("command").GetString());
         Equal("length_mm, width_mm, height_mm, mode, bay_length_mm, bay_ratio, tabletop_screw_head", profiles[4].GetProperty("parameters").GetString());
         var transmission = await ReadPageProtocol(archive, "compago.ui.data category=传动件");
-        Equal(6, transmission.GetArrayLength());
+        Equal(7, transmission.GetArrayLength());
         Equal("compago.transmission.lead_screw", transmission[0].GetProperty("command").GetString());
         Equal("diameter_mm, pitch_mm, length_mm, starts, hand, end_style", transmission[0].GetProperty("parameters").GetString());
         Equal("compago.transmission.lead_screw_nut", transmission[1].GetProperty("command").GetString());
@@ -154,10 +154,20 @@ static async Task TestHostLoadsPackage()
         Equal("链条", transmission[3].GetProperty("title").GetString());
         Equal("compago.transmission.chain", transmission[3].GetProperty("command").GetString());
         Equal("chain, strands, links, path, closed", transmission[3].GetProperty("parameters").GetString());
-        Equal("轴承", transmission[4].GetProperty("title").GetString());
-        Equal("compago.bearing.generate", transmission[4].GetProperty("command").GetString());
-        Equal("type, bore_mm, outside_mm, width_mm, closure", transmission[4].GetProperty("parameters").GetString());
-        Equal("compago.support.twin_bearing", transmission[5].GetProperty("command").GetString());
+        Equal("带轮", transmission[4].GetProperty("title").GetString());
+        Equal("compago.transmission.pulley", transmission[4].GetProperty("command").GetString());
+        Equal("section, diameter_mm, grooves, width_mm, structure, crowned, hub_type, bore_mm, keyway", transmission[4].GetProperty("parameters").GetString());
+        Equal("轴承", transmission[5].GetProperty("title").GetString());
+        Equal("compago.bearing.generate", transmission[5].GetProperty("command").GetString());
+        Equal("type, bore_mm, outside_mm, width_mm, closure", transmission[5].GetProperty("parameters").GetString());
+        Equal("compago.support.twin_bearing", transmission[6].GetProperty("command").GetString());
+        await ExpectRejection(archive, "compago.transmission.pulley section=HTD5M diameter_mm=100", "section");
+        await ExpectRejection(archive, "compago.transmission.pulley section=SPA diameter_mm=60", "90–2000");
+        await ExpectRejection(archive, "compago.transmission.pulley section=FLAT diameter_mm=125 grooves=2", "FLAT");
+        await ExpectRejection(archive, "compago.transmission.pulley section=SPA diameter_mm=125 width_mm=40", "FLAT");
+        await ExpectRejection(archive, "compago.transmission.pulley section=PK diameter_mm=80 crowned=true", "FLAT");
+        await ExpectRejection(archive, "compago.transmission.pulley section=PH diameter_mm=20 bore_mm=4 keyway=true", "6–200 mm");
+        await ExpectRejection(archive, "compago.transmission.pulley section=A diameter_mm=80 bore_mm=55", "最小壁厚限制");
         await ExpectRejection(archive, "compago.transmission.chain chain=08C links=10", "chain");
         await ExpectRejection(archive, "compago.transmission.chain chain=08B strands=4", "strands");
         await ExpectRejection(archive, "compago.transmission.chain chain=08B links=1", "2–400");

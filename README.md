@@ -2,7 +2,7 @@
 
 Compago 是 OneHistory 的个人代码化零件与结构库，继承 `0000-002-ModuleReady`。C# 保存零件生成和参数化装配规则，OCCT 执行原生 B-rep 几何运算。
 
-现行的 19 类零件和装配都在 [z-零件库](z-零件库/)。每类模型的 C# 文件定义建模尺寸和方法，规格表也保存在零件库。调试台保存后会单独编译模型并生成新的 STEP。
+现行的 20 类零件和装配都在 [z-零件库](z-零件库/)。每类模型的 C# 文件定义建模尺寸和方法，规格表也保存在零件库。调试台保存后会单独编译模型并生成新的 STEP。
 
 首版已验证双列轴承座从 Ø20 / 60 mm 重建到 Ø25 / 84 mm，并以 STEP AP242 保留装配层级和重复实例。
 
@@ -44,6 +44,14 @@ compago.transmission.chain chain=08B strands=1 path="M 0,-40.43 L 150,-40.43 A 4
 ```
 
 按 GB/T 1243-2006（ISO 606）生成滚子链条 STEP AP242 装配（复用内链板、外链板、套筒、滚子和销轴五个零件定义）。支持 B 系列 `04B`–`24B` 与 A 系列 `08A`–`24A` 共 15 种链号、单/双/三排（`strands`）、节数 `links`，以及可选的二维线条 `path`（支持 `x,y` 点列、JSON 点数组或 SVG `M/L/H/V/A/Q/C/Z` 路径）与 `closed=auto|true|false`；链节严格按国标节距 `p` 沿给定二维线条连续排布或闭环。
+
+## 从 Vulcan 生成带轮
+
+```text
+compago.transmission.pulley section=SPA diameter_mm=125 grooves=2 structure=auto hub_type=c keyway=true
+```
+
+依据 GB/T 13575.1（普通 V 带 `Y`/`Z`/`A`/`B`/`C`/`D`/`E`、窄 V 带 `SPZ`/`SPA`/`SPB`/`SPC`）、GB/T 16588（多楔带 `PH`/`PJ`/`PK`/`PL`/`PM`）、GB/T 11358（平带 `FLAT`，支持轮冠凸度）与工业圆带 U 型槽（`R3`–`R12`）生成非同步带类带轮 STEP（不含同步带轮）。支持 `solid`/`web`/`holed`/`spoked` 四种轮体结构（或 `auto` 自动选型）、`a`/`b`/`c` 三种轮毂及可选 GB/T 1095-2003 平键键槽。
 
 ## 从 Vulcan 生成轴承
 

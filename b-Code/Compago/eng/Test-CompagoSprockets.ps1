@@ -36,6 +36,9 @@ function Assert-Sprocket([string]$Chain, [int]$Teeth, [int]$Strands, [string]$Hu
     if ($HubType -ne 'a') {
         Assert-Near $rb.hub_diameter_mm $spec.hub_diameter_mm "$name hub diameter" 0.01
     }
+    if ($spec.bore_chamfer_mm -ge 0.4) {
+        Assert-Near $rb.bore_chamfer_mm $spec.bore_chamfer_mm "$name bore chamfer" 0.03
+    }
     if ($Keyway) {
         Assert-Near $rb.keyway.width_mm $spec.keyway.width_mm "$name keyway width" 0.01
         Assert-Near $rb.keyway.hub_depth_mm $spec.keyway.hub_depth_mm "$name keyway depth" 0.01

@@ -28,6 +28,7 @@ public sealed class CompagoModule : IModuleContextAware
             new("梯形丝杆螺母", "传动件", TransmissionLeadScrewNutCommand.Create(context)),
             new("链轮", "传动件", TransmissionSprocketCommand.Create(context)),
             new("链条", "传动件", TransmissionChainCommand.Create(context)),
+            new("带轮", "传动件", TransmissionPulleyCommand.Create(context)),
             new("轴承", "传动件", BearingGenerateCommand.Create(context)),
             new("双列轴承座", "传动件", SupportTwinBearingCommand.Create(context)),
         ];
