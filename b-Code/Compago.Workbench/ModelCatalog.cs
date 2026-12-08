@@ -49,6 +49,7 @@ internal static class ModelCatalog
             PreviewTimeoutMinutes = 6,
         },
         new("compago.transmission.lead_screw_nut", "传动件", "梯形丝杆螺母", "TransmissionLeadScrewNut.cs"),
+        new("compago.transmission.sprocket", "传动件", "链轮", "TransmissionSprocket.cs"),
         new("compago.bearing.generate", "传动件", "轴承", "StandardBearing.cs"),
         new("compago.support.twin_bearing", "传动件", "双列轴承座", "TwinBearingSupport.cs"),
     ];
@@ -70,6 +71,8 @@ internal static class ModelCatalog
         ["shaft_diameter_mm"] = "轴径 (mm)", ["spacing_mm"] = "间距 (mm)",
         ["diameter_mm"] = "直径 (mm)", ["pitch_mm"] = "螺距 (mm)", ["head"] = "头型",
         ["starts"] = "头数", ["hand"] = "旋向", ["end_style"] = "轴端",
+        ["chain"] = "链号", ["teeth"] = "齿数", ["strands"] = "排数",
+        ["hub_type"] = "轮毂型式", ["keyway"] = "平键键槽",
         ["size"] = "规格", ["family"] = "型式", ["nominal_mm"] = "公称直径 (mm)",
         ["tooth_side"] = "齿位置", ["tooth_form"] = "齿形", ["bore_mm"] = "内径 (mm)",
         ["outside_mm"] = "外径 (mm)", ["closure"] = "端部", ["inner_mm"] = "内径 (mm)",

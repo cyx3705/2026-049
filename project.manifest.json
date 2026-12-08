@@ -74,6 +74,7 @@
     "verifyMachineFrames": "pwsh -NoProfile -File ./b-Code/Compago/eng/Test-CompagoMachineFrames.ps1 -EngineDirectory <引擎目录> -OutputDirectory <新验证目录>",
     "verifyLeadScrews": "pwsh -NoProfile -File ./b-Code/Compago/eng/Test-CompagoLeadScrews.ps1 -EngineDirectory <引擎目录> -OutputDirectory <新验证目录>",
     "verifyLeadScrewNut": "dotnet <引擎目录>/Compago.Engine.dll --build-lead-screw-nut-report 26 24 <输出.step> <回读.json>",
+    "verifySprockets": "pwsh -NoProfile -File ./b-Code/Compago/eng/Test-CompagoSprockets.ps1 -EngineDirectory <引擎目录> -OutputDirectory <新验证目录>",
     "workbench": "pwsh -NoProfile -File ./b-Code/Compago/eng/Start-CompagoWorkbench.ps1 -EngineDirectory <已有原生运行时目录>",
     "buildLinuxRuntime": "bash ./b-Code/Compago/eng/build-compago-linux-runtime.sh <OCCT-7.9.3源码目录> <Linux构建目录> <运行时输出目录>",
     "verifyLinuxCandidate": "bash ./b-Code/Compago/eng/test-compago-linux-candidate.sh <候选包路径> <验证输出目录>",
