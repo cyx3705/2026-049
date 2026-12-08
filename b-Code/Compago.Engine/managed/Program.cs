@@ -105,6 +105,18 @@ try
         return 0;
     }
 
+    if (args is ["--build-chain-report", var chainCode, var chainStrands, var chainLinks,
+        var chainPath, var chainClosed, var chainStep, var chainReport])
+    {
+        int? links = chainLinks == "-" ? null : int.Parse(chainLinks, CultureInfo.InvariantCulture);
+        string? path = chainPath == "-" ? null : chainPath;
+        var report = TransmissionChainStep.WriteVerifiedStep(chainCode,
+            int.Parse(chainStrands, CultureInfo.InvariantCulture),
+            links, path, chainClosed, chainStep);
+        File.WriteAllText(chainReport, JsonSerializer.Serialize(report));
+        return 0;
+    }
+
     if (args is ["--verify-washers", var washerDirectory])
     {
         FastenerWasherStep.VerifyAll(washerDirectory);
@@ -233,6 +245,7 @@ try
     Console.Error.WriteLine("       Compago --build-lead-screw-report <diameter-mm> <pitch-mm> <length-mm> <starts> <right|left> [plain|mounted] <path.step> <report.json>");
     Console.Error.WriteLine("       Compago --build-lead-screw-nut-report <outside-mm> <length-mm> <path.step> <report.json>");
     Console.Error.WriteLine("       Compago --build-sprocket-report <chain> <teeth> <strands> <a|b|c> <bore-mm|-> <true|false> <path.step> <report.json>");
+    Console.Error.WriteLine("       Compago --build-chain-report <chain> <strands> <links|-> <path|-> <auto|true|false> <path.step> <report.json>");
     Console.Error.WriteLine("       Compago --build-washer-report <size> <type> <path.step> <report.json>");
     Console.Error.WriteLine("       Compago --verify-washers <output-directory>");
     Console.Error.WriteLine("       Compago --build-bearing-family-report <type> <size> <closure> <path.step> <report.json>");

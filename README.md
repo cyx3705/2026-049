@@ -2,7 +2,7 @@
 
 Compago 是 OneHistory 的个人代码化零件与结构库，继承 `0000-002-ModuleReady`。C# 保存零件生成和参数化装配规则，OCCT 执行原生 B-rep 几何运算。
 
-现行的 18 类零件和装配都在 [z-零件库](z-零件库/)。每类模型的 C# 文件定义建模尺寸和方法，规格表也保存在零件库。调试台保存后会单独编译模型并生成新的 STEP。
+现行的 19 类零件和装配都在 [z-零件库](z-零件库/)。每类模型的 C# 文件定义建模尺寸和方法，规格表也保存在零件库。调试台保存后会单独编译模型并生成新的 STEP。
 
 首版已验证双列轴承座从 Ø20 / 60 mm 重建到 Ø25 / 84 mm，并以 STEP AP242 保留装配层级和重复实例。
 
@@ -35,6 +35,15 @@ compago.transmission.sprocket chain=08B teeth=20 strands=1 hub_type=b bore_mm=20
 ```
 
 按 GB/T 1243-2006（ISO 606）与三圆弧一直线齿形生成短节距精密滚子链链轮。支持 B 系列 `04B`–`24B` 与 A 系列 `08A`–`24A` 共 15 种链号，齿数 `9`–`120`，可选单/双/三排（`strands`）、平板或单双侧轮毂（`hub_type=a|b|c`）、轴孔 `bore_mm` 及按 GB/T 1095-2003 的平键键槽（`keyway=true`）。回执含分度圆、齿根圆、齿槽底圆、齿顶圆、齿宽、轮毂、轴孔及键槽回读。[规格与验收](b-Office/现行约定.md#滚子链链轮)
+
+## 从 Vulcan 生成滚子链条
+
+```text
+compago.transmission.chain chain=08B strands=1 links=12
+compago.transmission.chain chain=08B strands=1 path="M 0,-40.43 L 150,-40.43 A 40.43,40.43 0 0 1 150,40.43 L 0,40.43 A 40.43,40.43 0 0 1 0,-40.43 Z"
+```
+
+按 GB/T 1243-2006（ISO 606）生成滚子链条 STEP AP242 装配（复用内链板、外链板、套筒、滚子和销轴五个零件定义）。支持 B 系列 `04B`–`24B` 与 A 系列 `08A`–`24A` 共 15 种链号、单/双/三排（`strands`）、节数 `links`，以及可选的二维线条 `path`（支持 `x,y` 点列、JSON 点数组或 SVG `M/L/H/V/A/Q/C/Z` 路径）与 `closed=auto|true|false`；链节严格按国标节距 `p` 沿给定二维线条连续排布或闭环。
 
 ## 从 Vulcan 生成轴承
 

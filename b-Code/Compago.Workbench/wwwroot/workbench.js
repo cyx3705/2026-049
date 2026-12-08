@@ -227,7 +227,8 @@ function renderFields(fields, preserve = false) {
     input.required = field.required;
     const value = previous.get(field.id) ?? field.value;
     if (field.options) {
-      const options = field.options.map(id => ({ id, label: labels[id] || id }));
+      const closedLabels = { auto: "自动", true: "闭环", false: "开口" };
+      const options = field.options.map(id => ({ id, label: (field.id === "closed" ? closedLabels[id] : null) || labels[id] || id }));
       if (!field.required) options.unshift({ id: "", label: "省略" });
       setOptions(input, options, options.some(option => option.id === value) ? value : field.value);
     } else {

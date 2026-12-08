@@ -69,7 +69,7 @@ static async Task TestHostLoadsPackage()
             "宿主没有接上模块：" + string.Join("；", module.GetProperty("attachFailures").EnumerateArray().Select(item => item.GetString()))
             + "；诊断：" + string.Join("；", reply.GetProperty("diagnostics").EnumerateArray().Select(item => item.GetString())));
         Equal(CompagoIdentity.Name, module.GetProperty("name").GetString());
-        Equal(22, module.GetProperty("commandCount").GetInt32());
+        Equal(23, module.GetProperty("commandCount").GetInt32());
 
         var page = (await ReadPageProtocol(archive, "compago.ui.describe")).GetProperty("pages")[0];
         Equal(CompagoIdentity.Domain, page.GetProperty("id").GetString());
@@ -143,7 +143,7 @@ static async Task TestHostLoadsPackage()
         Equal("compago.profile.machine_frame", profiles[4].GetProperty("command").GetString());
         Equal("length_mm, width_mm, height_mm, mode, bay_length_mm, bay_ratio, tabletop_screw_head", profiles[4].GetProperty("parameters").GetString());
         var transmission = await ReadPageProtocol(archive, "compago.ui.data category=传动件");
-        Equal(5, transmission.GetArrayLength());
+        Equal(6, transmission.GetArrayLength());
         Equal("compago.transmission.lead_screw", transmission[0].GetProperty("command").GetString());
         Equal("diameter_mm, pitch_mm, length_mm, starts, hand, end_style", transmission[0].GetProperty("parameters").GetString());
         Equal("compago.transmission.lead_screw_nut", transmission[1].GetProperty("command").GetString());
@@ -151,10 +151,20 @@ static async Task TestHostLoadsPackage()
         Equal("链轮", transmission[2].GetProperty("title").GetString());
         Equal("compago.transmission.sprocket", transmission[2].GetProperty("command").GetString());
         Equal("chain, teeth, strands, hub_type, bore_mm, keyway", transmission[2].GetProperty("parameters").GetString());
-        Equal("轴承", transmission[3].GetProperty("title").GetString());
-        Equal("compago.bearing.generate", transmission[3].GetProperty("command").GetString());
-        Equal("type, bore_mm, outside_mm, width_mm, closure", transmission[3].GetProperty("parameters").GetString());
-        Equal("compago.support.twin_bearing", transmission[4].GetProperty("command").GetString());
+        Equal("链条", transmission[3].GetProperty("title").GetString());
+        Equal("compago.transmission.chain", transmission[3].GetProperty("command").GetString());
+        Equal("chain, strands, links, path, closed", transmission[3].GetProperty("parameters").GetString());
+        Equal("轴承", transmission[4].GetProperty("title").GetString());
+        Equal("compago.bearing.generate", transmission[4].GetProperty("command").GetString());
+        Equal("type, bore_mm, outside_mm, width_mm, closure", transmission[4].GetProperty("parameters").GetString());
+        Equal("compago.support.twin_bearing", transmission[5].GetProperty("command").GetString());
+        await ExpectRejection(archive, "compago.transmission.chain chain=08C links=10", "chain");
+        await ExpectRejection(archive, "compago.transmission.chain chain=08B strands=4", "strands");
+        await ExpectRejection(archive, "compago.transmission.chain chain=08B links=1", "2–400");
+        await ExpectRejection(archive, "compago.transmission.chain chain=08B closed=true", "未传入 path");
+        await ExpectRejection(archive, "compago.transmission.chain chain=08B path=\"0,0\"", "至少需要 2 个坐标点");
+        await ExpectRejection(archive, "compago.transmission.chain chain=08B links=15 path=\"0,0;100,0;100,50;0,50;Z\"", "偶数");
+        await ExpectRejection(archive, "compago.transmission.chain chain=08B links=20 path=\"0,0;50,0\"", "不足以摆放 20 节");
         await ExpectRejection(archive, "compago.transmission.sprocket chain=08C teeth=20", "chain");
         await ExpectRejection(archive, "compago.transmission.sprocket chain=08B teeth=8", "9–120");
         await ExpectRejection(archive, "compago.transmission.sprocket chain=08B teeth=20 strands=4", "strands");
