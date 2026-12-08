@@ -30,15 +30,12 @@ if ($manifest.version -ne $version -or $project.project.version -ne $version) {
 $runtime = Join-Path $build 'engine'
 $module = Join-Path $build 'module'
 $packageFiles = @($project.publish.package.files)
+$layout = $project.publish.package.linuxX64
+$linuxFiles = @($packageFiles | Where-Object { $_ -eq "engine/$($layout.bridge)" -or $_ -like "engine/$($layout.toolkits)" })
 if ($LinuxRuntimeRoot) {
-    $layout = $project.publish.package.linuxX64
     $linux = (Resolve-Path -LiteralPath $LinuxRuntimeRoot).Path
-    $bridge = Get-Item -LiteralPath (Join-Path $linux $layout.bridge)
-    $toolkits = @(Get-ChildItem -LiteralPath $linux -File -Filter $layout.toolkits)
-    if ($toolkits.Count -eq 0 -or 'libTKernel.so.7.9' -notin $toolkits.Name) {
-        throw 'Linux runtime is missing the OCCT 7.9 kernel.'
-    }
-    foreach ($library in @($bridge) + $toolkits) {
+    foreach ($file in $linuxFiles) {
+        $library = Get-Item -LiteralPath (Join-Path $linux (Split-Path -Leaf $file))
         # Require a little-endian x86-64 ELF before it can enter a candidate.
         $reader = [IO.BinaryReader]::new($library.OpenRead())
         try {
@@ -50,8 +47,10 @@ if ($LinuxRuntimeRoot) {
             throw "Linux runtime library is not an x86-64 ELF: $($library.Name)"
         }
         Copy-Item -LiteralPath $library.FullName -Destination $runtime -Force
-        $packageFiles += "engine/$($library.Name)"
     }
+}
+else {
+    $packageFiles = @($packageFiles | Where-Object { $_ -notin $linuxFiles })
 }
 $properties = @('-p:NuGetAudit=false', "-p:CompagoRuntimeRoot=$runtime")
 if ($HistoryVulcanPackageRoot) { $properties += "-p:HistoryVulcanPackageRoot=$HistoryVulcanPackageRoot" }

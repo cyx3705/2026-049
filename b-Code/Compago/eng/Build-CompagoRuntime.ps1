@@ -35,8 +35,12 @@ $notices = @{
     'freetype-LICENSE.TXT' = Join-Path $third 'freetype-2.13.3-x64/LICENSE.TXT'
     'tbb-LICENSE.txt' = Join-Path $third 'tbb-2021.13.0-x64/LICENSE.txt'
 }
+$linuxLayout = $project.publish.package.linuxX64
 foreach ($item in $project.publish.package.files | Where-Object { $_ -like 'engine/*' }) {
     $file = $item.Substring('engine/'.Length)
+    if ($file -eq $linuxLayout.bridge -or $file -like $linuxLayout.toolkits) {
+        continue
+    }
     $target = Join-Path $engine $file
     if ($file -like 'Compago.Engine.*' -or $file -in 'Compago.Parts.dll', 'Compago.HexNut.Model.dll', 'Compago.ModelApi.dll') {
         if (!(Test-Path -LiteralPath $target -PathType Leaf)) { throw "Missing managed output: $target" }
