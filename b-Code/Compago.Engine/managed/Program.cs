@@ -148,6 +148,24 @@ try
         return 0;
     }
 
+    if (args is ["--list-specs", var specKind])
+    {
+        var payload = specKind switch
+        {
+            "profiles" => JsonSerializer.Serialize(AluminumProfileSpecs.All, new JsonSerializerOptions(JsonSerializerDefaults.Web)),
+            "seals" => JsonSerializer.Serialize(new { Rows = SealSpecs.Rows.Select(r => new { r.Type, r.Size }) }),
+            "key-pins" => JsonSerializer.Serialize(KeyPinSpecs.Families.Select(f => new
+            {
+                kind = f.Kind,
+                types = f.Types,
+                rows = f.Rows.ToDictionary(kv => kv.Key, kv => new { l = kv.Value.Lengths }),
+            })),
+            _ => throw new ArgumentException($"Unknown spec catalog {specKind}."),
+        };
+        Console.WriteLine(payload);
+        return 0;
+    }
+
     if (args is ["--build-key-pin-report", var kind, var type, var partSize, var length, var step, var json])
     {
         var spec = KeyPinSpecs.Resolve(kind, type, partSize, length == "-" ? null : length);

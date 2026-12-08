@@ -24,12 +24,13 @@ internal static class ToolboxWasherStep
         var (_, bottom, top) = shape.Measure();
         double actualBore = shape.DiameterAt((top + bottom) / 2);
         Native.Check(Native.BoundsXY(shape, out var width, out var depth));
+        Native.Check(Native.RingVolume(washer, out var modelVolume));
         Native.Check(Native.RingVolume(shape, out var volume));
         Match(actualBore, bore, .002, "孔径");
         Match(top - bottom, height, .002, "高度");
         Match(width, outside, .002, "X 外包尺寸");
-        Match(depth, model.ReferenceDepth, .002, "Y 外包尺寸");
-        Match(volume, model.ReferenceVolume, Math.Max(.0001, model.ReferenceVolume * .00001), "体积");
+        Match(depth, model.ExpectedDepth(outside, height), .002, "Y 外包尺寸");
+        Match(volume, modelVolume, Math.Max(.0001, modelVolume * .00001), "体积");
         double radius = (bore + outside) / 4;
         foreach (double fraction in new[] { .15, .85 })
         {
@@ -49,8 +50,7 @@ internal static class ToolboxWasherStep
             template_height_mm = height, catalog_expanded_height_mm = spec.FreeHeight,
             slit_normal_width_mm = model.SlotWidth, slit_angle_deg = form.SlotAngleDeg,
             readback = new { solid_count = 1, inside_diameter_mm = actualBore, width_mm = width, depth_mm = depth,
-                overall_height_mm = top - bottom, has_slit = form.SlotSide != 0, volume_mm3 = volume,
-                toolbox_volume_mm3 = model.ReferenceVolume }
+                overall_height_mm = top - bottom, has_slit = form.SlotSide != 0, volume_mm3 = volume }
         };
     }
 

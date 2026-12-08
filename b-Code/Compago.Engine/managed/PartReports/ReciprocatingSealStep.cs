@@ -7,7 +7,7 @@ internal static class ReciprocatingSealStep
 {
     internal static object WriteVerifiedStep(SealSpecs.Row row, string path)
     {
-        var contour = Meridian(row.Section);
+        var contour = row.Contour();
         using var geometry = new OcctGeometry();
         var solid = Build(geometry, grooveRadiusMm: row.GrooveRadius, contour: contour);
         using var doc = new StepDocument();

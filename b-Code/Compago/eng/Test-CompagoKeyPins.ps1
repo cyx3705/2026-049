@@ -9,12 +9,12 @@ param(
 $ErrorActionPreference = 'Stop'
 $engineDir = (Resolve-Path -LiteralPath $EngineDirectory).Path
 $engine = Join-Path $engineDir 'Compago.Engine.dll'
-$catalog = Get-Content -Raw -Encoding utf8 (Join-Path $PSScriptRoot '../../../z-零件库/规格/KeyPinCatalog.json') |
-    ConvertFrom-Json -AsHashtable
 $output = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutputDirectory)
 $run = [IO.Directory]::CreateDirectory((Join-Path $output ([guid]::NewGuid().ToString('N')))).FullName
 $previousPath = $env:PATH
 $env:PATH = $engineDir + [IO.Path]::PathSeparator + $previousPath
+$catalog = & dotnet $engine --list-specs key-pins | ConvertFrom-Json -AsHashtable
+if ($LASTEXITCODE -ne 0) { throw "无法读取键销规格列表" }
 $count = 0
 try {
     foreach ($family in $catalog) {

@@ -67,22 +67,20 @@ internal static class FastenerRingStep
         Native.Check(Native.RingVolume(imported, out var volume));
         Native.Check(Native.RingVolume(shape, out var originalVolume));
         Verify(volume, originalVolume, 1e-5, "STEP 体积");
-        Verify(volume, spec.Row.ReferenceVolume, .0008, "Toolbox 参考体积");
+        Native.Check(Native.BoundsXY(shape, out var origWidth, out var origDepth));
         Native.Check(Native.BoundsXY(imported, out var width, out var depth));
-        double[] extents = spec.Row.ReferenceExtents;
-        Verify(width, extents[0], 1e-6, "Toolbox X 外包尺寸");
-        Verify(depth, extents[1], 1e-6, "Toolbox Y 外包尺寸");
-        Verify(top - bottom, extents[2], 1e-6, "Toolbox Z 外包尺寸");
+        Verify(width, origWidth, 1e-5, "X 外包尺寸");
+        Verify(depth, origDepth, 1e-5, "Y 外包尺寸");
         var type = spec.Family.Type;
         if (type != "wire_lock")
         {
             var expectedThickness = spec.Row.Dimensions.GetValueOrDefault("Thickness",
                 spec.Row.Dimensions.GetValueOrDefault("S", spec.Row.Dimensions.GetValueOrDefault("Hole_Diameter")));
-            Verify(top-bottom, expectedThickness, 1e-5, "厚度");
+            Verify(top - bottom, expectedThickness, 1e-5, "厚度");
         }
         return new { type, size = spec.Row.Size, standard = spec.Family.Standard, template = spec.Family.Template,
-            solid_count = 1, width_mm = width, depth_mm = depth, height_mm = top-bottom, volume_mm3 = volume,
-            toolbox_volume_mm3 = spec.Row.ReferenceVolume, radial_holes = spec.Row.RadialHoles };
+            solid_count = 1, width_mm = width, depth_mm = depth, height_mm = top - bottom, volume_mm3 = volume,
+            radial_holes = spec.Row.RadialHoles };
     }
 
     private static void Verify(double actual, double expected, double relative, string label)

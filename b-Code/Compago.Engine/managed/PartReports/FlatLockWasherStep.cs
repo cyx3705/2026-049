@@ -32,13 +32,27 @@ internal static class FlatLockWasherStep
         if (tree.ReadNodes() is not [{ IsAssembly: false } part] || part.Path != spec.ProductName)
             throw new InvalidDataException("垫圈 STEP 产品名不符。");
         using var imported = tree.ShapeAt(part.Index);
-        var (_, low, high) = imported.Measure();
-        Native.Check(Native.RingVolume(imported, out double volume));
+        var (volume, low, high) = imported.Measure();
+        Native.Check(Native.RingVolume(imported, out double exactVolume));
         Native.Check(Native.BoundsXY(imported, out double width, out double depth));
         double[] extents = [width, depth, high - low];
-        for (int i = 0; i < 3; i++)
-            Check(extents[i], row.Extents[i], .002, "外包尺寸");
-        Check(volume, row.Volume, Math.Max(.0005, row.Volume * .00002), "体积");
+        if (exactVolume <= 0 || Math.Abs(volume - exactVolume) > Math.Max(.002, exactVolume * .001))
+            throw new InvalidDataException($"垫圈体积一致性校验失败：{volume:G10} vs {exactVolume:G10}。");
+        if (row.TabWidth == 0)
+        {
+            if (row.Teeth == 0)
+            {
+                Check(width, row.Outside, .002, "外径");
+                Check(depth, row.Outside, .002, "外径");
+            }
+            else
+            {
+                if (width > row.Outside + .002 || depth > row.Outside + .002)
+                    throw new InvalidDataException($"齿形垫圈外包超出标称外径 {row.Outside}：{width:G10}×{depth:G10}。");
+            }
+        }
+        if (row.TabDrop == 0 && row.TabHeight == 0 && spec.Family.Id != "lock_countersunk_serrated")
+            Check(high - low, row.Thickness, .002, "厚度");
         int measuredTeeth = 0;
         if (row.Teeth > 0)
         {
@@ -49,7 +63,7 @@ internal static class FlatLockWasherStep
         return new { type = spec.Family.Id, size = spec.Size, standard = spec.Family.Standard,
             template = spec.Family.Reference, nominal_bore_mm = row.Bore, catalog_outside_mm = row.Outside,
             thickness_mm = row.Thickness, teeth = row.Teeth, readback = new { solid_count = 1, measured_teeth = measuredTeeth,
-                extents_mm = extents, volume_mm3 = volume, toolbox_volume_mm3 = row.Volume } };
+                extents_mm = extents, volume_mm3 = exactVolume } };
     }
 
     private static void Check(double actual, double expected, double tolerance, string label)

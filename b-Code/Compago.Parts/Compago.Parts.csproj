@@ -10,7 +10,6 @@
     <ProjectReference Include="..\Compago.ModelApi\Compago.ModelApi.csproj" />
     <ProjectReference Include="..\Compago.HexNut.Model\Compago.HexNut.Model.csproj" />
     <Compile Include="$(CompagoPartsSource)\**\*.cs" Exclude="$(CompagoPartsSource)\HexNut.cs" Link="Parts\%(RecursiveDir)%(Filename)%(Extension)" />
-    <EmbeddedResource Include="$(CompagoPartsSource)\规格\*Catalog.json" LogicalName="Compago.%(Filename)%(Extension)" />
     <InternalsVisibleTo Include="Compago" />
     <InternalsVisibleTo Include="Compago.Engine" />
   </ItemGroup>

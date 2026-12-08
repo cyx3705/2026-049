@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Text.Json;
 
 namespace Compago;
 
@@ -952,15 +951,9 @@ internal static class AluminumProfileSpecs
     internal sealed record SlotGauge(double X, double Y, bool AlongX, double Width);
     internal sealed record VoidGauge(double X, double Y, double Width, string Kind, bool Lobed, double? LobeTip = null);
 
-    private static readonly Lazy<Section[]> Catalog = new(() =>
-    {
-        using var resource = typeof(AluminumProfileSpecs).Assembly.GetManifestResourceStream("Compago.AluminumProfileCatalog.json")
-            ?? throw new InvalidOperationException("缺少铝型材图纸目录。");
-        return JsonSerializer.Deserialize<Section[]>(resource, new JsonSerializerOptions(JsonSerializerDefaults.Web))
-            ?? throw new InvalidOperationException("无法读取铝型材图纸目录。");
-    });
+    internal static readonly Section[] All = BuildCatalog();
 
-    internal static string[] Sections() => Catalog.Value.Select(section => section.Id).ToArray();
+    internal static string[] Sections() => All.Select(section => section.Id).ToArray();
 
     internal static Section Resolve(string section, double lengthMm)
     {
@@ -970,8 +963,145 @@ internal static class AluminumProfileSpecs
     }
 
     internal static Section Resolve(string section) =>
-        Catalog.Value.FirstOrDefault(row => row.Id.Equals(section, StringComparison.OrdinalIgnoreCase))
+        All.FirstOrDefault(row => row.Id.Equals(section, StringComparison.OrdinalIgnoreCase))
             ?? throw new ArgumentException($"截面可选 {string.Join("、", Sections())}。");
 
     internal static string LengthToken(double lengthMm) => lengthMm.ToString("R", CultureInfo.InvariantCulture);
+
+    private static Section[] BuildCatalog()
+    {
+        static string Jlc(string path) => "https://static.jlcfa.com/Serial/T01/" + path;
+        static double[] Row(int count, double pitch) =>
+            Enumerable.Range(0, count).Select(i => (i - (count - 1) / 2.0) * pitch).ToArray();
+
+        static SlotGauge[] Slots(double w, double h, int nx, int ny, double inset, double throat)
+        {
+            List<SlotGauge> list = [];
+            if (nx > 0)
+            {
+                double y = h / 2 - inset, px = w / nx;
+                foreach (var x in Row(nx, px)) { list.Add(new(x, y, true, throat)); list.Add(new(x, -y, true, throat)); }
+            }
+            if (ny > 0)
+            {
+                double x = w / 2 - inset, py = h / ny;
+                foreach (var y in Row(ny, py)) { list.Add(new(-x, y, false, throat)); list.Add(new(x, y, false, throat)); }
+            }
+            return list.ToArray();
+        }
+
+        static VoidGauge[] Four(string kind, double x, double y, double w, bool lobed = false, double? tip = null) =>
+            [new(x, y, w, kind, lobed, tip), new(-x, y, w, kind, lobed, tip), new(-x, -y, w, kind, lobed, tip), new(x, -y, w, kind, lobed, tip)];
+        static VoidGauge[] AxRow(int n, double pitch, double w, bool lobed = false, double? tip = null) =>
+            Row(n, pitch).Select(x => new VoidGauge(x, 0, w, "axial", lobed, tip)).ToArray();
+        static VoidGauge[] AxCorners(double x, double y, double w, bool lobed = false, double? tip = null) =>
+            Four("axial", x, y, w, lobed, tip);
+        static VoidGauge[] Corner(double x, double y, double w) => Four("corner", x, y, w);
+        static VoidGauge[] PkPair(double x, double w) => [new(-x, 0, w, "pocket", false), new(x, 0, w, "pocket", false)];
+        static VoidGauge[] PkQuad(double x, double y, double w) => Four("pocket", x, y, w);
+        static VoidGauge PkCenter(double w) => new(0, 0, w, "pocket", false);
+
+        const string j30 = "TXCP/445884435456761858.pdf#page=", e30 = "TXCK/567253590805757953.pdf#page=3";
+        const string e30b = "TXCK/584604997335797761.pdf#page=", e20 = "TXCJ/590069089875087361.pdf#page=";
+        const string e40 = "TXCL/567242223730212866.pdf#page=", g40 = "TXCQ/567143731715907585.pdf#page=";
+        const string e40h = "TXCM/567142877764435970.pdf#page=3", e45 = "TXCN/516784641255858178.pdf#page=";
+        const string e50 = "TXCY/310943213554819073.pdf#page=1", e15b = "TXCE/455521764155035650.pdf#page=1";
+
+        Section Make(string id, string series, string model, string drawing, double? catArea,
+            double w, double h, double area, SlotGauge[] slots, params VoidGauge[] voids) =>
+            new(id, series, model, drawing, catArea, new(w, h, area, slots, voids));
+
+        return
+        [
+            Make("gb_2020", "国标20系列", "QY-4-2020G", "https://www.qiyu99.com/products/lxcqy4.html", null,
+                20, 20, 159.6469, Slots(20, 20, 1, 1, 0.65, 4.3), [.. AxRow(1, 0, 3.3), .. Corner(7.1, 7.1, 4)]),
+            Make("eu_2020", "欧标20系列", "TXCJ-H6-2020", Jlc(e20 + "1"), 172.64,
+                20, 20, 172.7536, Slots(20, 20, 1, 1, 1.1, 6.2), AxRow(1, 0, 5)),
+            Make("gb_3030", "国标30系列", "TXCP-6-3030Y", Jlc(j30 + "1"), 399,
+                30, 30, 400.3193, Slots(30, 30, 1, 1, 1.25, 6.3), [.. AxRow(1, 0, 5), .. Corner(10, 10, 6)]),
+            Make("eu_3030", "欧标30系列", "TXCK-H6-3030", Jlc(e30), 308.56,
+                30, 30, 297.3709, Slots(30, 30, 1, 1, 1.25, 8.2), [.. AxRow(1, 0, 6.8, true, 5.1), .. Corner(11.5, 11.5, 4.2)]),
+            Make("gb_3060", "国标30系列", "TXCP-6-3060Y", Jlc(j30 + "1"), 647.32,
+                60, 30, 652.0593, Slots(60, 30, 2, 1, 1.25, 6.3), [.. AxRow(2, 30, 5), .. Corner(25, 10, 6), PkCenter(21.3)]),
+            Make("eu_3060", "欧标30系列", "TXCK-H6-3060", Jlc(e30), 555.89,
+                60, 30, 536.8231, Slots(60, 30, 2, 1, 1.25, 8.2), [.. AxRow(2, 30, 6.8, true, 5.1), .. Corner(26.5, 11.5, 4.2), PkCenter(18.5)]),
+            Make("gb_4040", "国标40系列", "TXCQ-4040", Jlc("TXCQ/455532316537556993.pdf#page=1"), 681.84,
+                40, 40, 663.9841, Slots(40, 40, 1, 1, 1.75, 8.5), [.. AxRow(1, 0, 8.8), .. Corner(13.5, 13.5, 9)]),
+            Make("eu_j4040ge", "欧标40槽8系列", "TXCL-J4040GE", Jlc(e40 + "2"), 494.47,
+                40, 40, 497.767, Slots(40, 40, 1, 1, 2, 8.2), [.. AxRow(1, 0, 6.8), .. PkQuad(15.1, 15.1, 6.8)]),
+            Make("gb_4080", "国标40系列", "TXCQ-H6-4080", Jlc(g40 + "4"), 1176.34,
+                80, 40, 1174.595, Slots(80, 40, 2, 1, 2, 8.3), [.. AxRow(2, 40, 6.8), .. PkQuad(33.5, 13.5, 8), PkCenter(28)]),
+            Make("eu_4080", "欧标40槽8系列", "TXCL-H6-4080", Jlc(e40 + "3"), 1085.95,
+                80, 40, 1059.0168, Slots(80, 40, 2, 1, 2.1, 8.2), [.. AxRow(2, 40, 6.8, true, 5.9), .. PkQuad(34.9, 14.8, 6.3), PkCenter(24.8)]),
+            Make("gb_6060", "国标30系列", "TXCP-6-6060Y", Jlc(j30 + "2"), 1015.64,
+                60, 60, 1018.5094, Slots(60, 60, 2, 2, 1.25, 6.3), [.. AxCorners(15, 15, 5), .. Corner(25, 25, 6), PkCenter(54)]),
+            Make("eu_6060", "欧标30系列", "TXCK-H6-6060", Jlc(e30), 887.52,
+                60, 60, 862.0326, Slots(60, 60, 2, 2, 1.25, 8.2), [.. AxCorners(15, 15, 6.8, true, 5.1), .. Corner(26.5, 26.5, 4.2), PkCenter(56)]),
+            Make("eu_1515", "欧标15系列", "TXCE-H1-1515", Jlc("TXCE/509150451492470786.pdf#page=1"), 78.9,
+                15, 15, 78.7086, Slots(15, 15, 1, 1, 0.95, 6.2), AxRow(1, 0, 3.3)),
+            Make("eu_1530", "欧标15系列", "TXCE-H6-1530", Jlc(e15b), 241.2,
+                30, 15, 239.7966, Slots(30, 15, 0, 1, 1.2, 6.5), AxRow(1, 0, 5, true, 4.1)),
+            Make("eu_1540", "欧标15系列", "TXCE-H6-1540", Jlc(e15b), 345.6,
+                40, 15, 345.3126, [new(0, 6.1, true, 8.2), new(-18.6, 0, false, 6.2), new(18.6, 0, false, 6.2)],
+                new VoidGauge(-9.3, -3, 4.3, "axial", false), new VoidGauge(9.3, -3, 4.3, "axial", false)),
+            Make("eu_2040", "欧标20系列", "TXCJ-H6-2040", Jlc(e20 + "1"), 297.99,
+                40, 20, 298.4587, Slots(40, 20, 2, 1, 1.2, 6.2), [.. AxRow(2, 20, 5), PkCenter(12.2)]),
+            Make("gb_2040", "国标20系列", "GBYB-4-2040A", "https://www.wrjgy.com/pro-detail?product_id=94", null,
+                40, 20, 308.315, Slots(40, 20, 2, 1, 0.75, 4.3), [.. AxRow(2, 20, 3.2), .. Corner(17, 7, 4), PkCenter(14)]),
+            Make("eu_2060", "欧标20系列", "TXCJ-H6-2060", Jlc(e20 + "1"), 423.34,
+                60, 20, 425.1167, Slots(60, 20, 3, 1, 1.2, 6.2), [.. AxRow(3, 20, 5), .. PkPair(10, 12.2)]),
+            Make("eu_2080", "欧标20系列", "TXCJ-H6-2080", Jlc(e20 + "2"), 548.68,
+                80, 20, 548.6033, Slots(80, 20, 4, 1, 1.2, 6.2), [.. AxRow(4, 20, 5), .. PkPair(20, 12.2), PkCenter(12.2)]),
+            Make("eu_2525", "欧标20系列", "TXCJ-H6-2525", Jlc(e20 + "2"), 295.37,
+                25, 25, 292.5636, Slots(25, 25, 1, 1, 1.2, 6.2), [.. AxRow(1, 0, 6.8, true, 5.15), .. Corner(9, 9, 4.2)]),
+            Make("eu_3090", "欧标30系列", "TXCK-H6-3090", Jlc(e30b + "4"), 803.23,
+                90, 30, 806.1897, Slots(90, 30, 3, 1, 1.4, 8.2), [.. AxRow(3, 30, 6.8, true, 5.0), .. Corner(41.5, 11.5, 4.2), .. PkPair(15, 18.4)]),
+            Make("gb_3090", "国标30系列", "HA03-G-3090", "https://public4read.oss-cn-shenzhen.aliyuncs.com/origin20201106/a1fe72a9f64ae8e332ef6dced7b0ba86.pdf#page=1", 896.3,
+                90, 30, 901.0193, Slots(90, 30, 3, 1, 1.1, 6.2), [.. AxRow(3, 30, 5), .. Corner(40, 10, 6), .. PkPair(15, 20)]),
+            Make("eu_30120", "欧标30系列", "TXCK-H6-30120", Jlc(e30b + "4"), 1049,
+                120, 30, 1054.9018, Slots(120, 30, 4, 1, 1.4, 8.2), [.. AxRow(4, 30, 6.8, true, 5.0), .. Corner(56.5, 11.5, 4.2), .. PkPair(30, 18.4), PkCenter(18.4)]),
+            Make("eu_30150", "欧标30系列", "TXCK-H6-30150", Jlc(e30b + "4"), 1292.83,
+                150, 30, 1341.6138, Slots(150, 30, 5, 1, 1.4, 8.2), [.. AxRow(5, 30, 6.8, true, 5.0), .. Corner(71.5, 11.5, 4.2), .. PkPair(45, 18.4), .. PkPair(15, 18.4)]),
+            Make("eu_h4040", "欧标40槽10系列", "TXCM-H6-H4040", Jlc(e40h), 722.17,
+                40, 40, 723.8129, Slots(40, 40, 1, 1, 2.4, 10.2), [.. AxRow(1, 0, 10.2, true, 7.5), .. Corner(15, 15, 5)]),
+            Make("eu_4060", "欧标40槽8系列", "TXCL-H6-4060", Jlc(e40 + "4"), 855.48,
+                60, 40, 859.9096, Slots(60, 40, 1, 1, 2.4, 8.2), [.. AxRow(1, 0, 6.8), .. PkQuad(20, 14, 16.1), .. PkPair(11.5, 9)]),
+            Make("eu_h4080", "欧标40槽10系列", "TXCM-H6-H4080", Jlc(e40h), 1324.1,
+                80, 40, 1336.7492, Slots(80, 40, 2, 1, 2.4, 10.2), [.. AxRow(2, 40, 10.2, true, 7.5), .. Corner(35, 15, 5), PkCenter(22)]),
+            Make("eu_40120", "欧标40槽8系列", "TXCL-H6-40120", Jlc(e40 + "3"), 1491.3,
+                120, 40, 1491.6243, Slots(120, 40, 3, 1, 2.4, 8.2), [.. AxRow(3, 40, 6.8), .. PkPair(20, 25.2), .. PkQuad(55.6, 15.6, 6.4)]),
+            Make("gb_40120", "国标40系列", "TXCQ-H6-40120YA", Jlc(g40 + "3"), 1385.61,
+                120, 40, 1378.9414, Slots(120, 40, 3, 1, 1.75, 8.3), [.. AxRow(3, 40, 6.8), .. Corner(53.625, 13.75, 9), .. PkPair(20, 28.4)]),
+            Make("eu_40160", "欧标40槽8系列", "TXCL-H6-40160", Jlc(e40 + "5"), 1769.62,
+                160, 40, 1751.9075, Slots(160, 40, 4, 1, 2.4, 8.2), [.. AxRow(4, 40, 6.8), .. PkPair(40, 24.6), PkCenter(24.6), .. PkQuad(75.15, 15.15, 7.3)]),
+            Make("eu_4545", "欧标45系列", "TXCN-H6-4545", Jlc(e45 + "1"), 595.7,
+                45, 45, 582.3506, Slots(45, 45, 1, 1, 2.6, 10.2), [.. AxRow(1, 0, 10.2, true), .. PkQuad(16.9, 16.9, 8.4)]),
+            Make("eu_4560", "欧标45槽10系列", "LCF10-4560", "https://www.misumi.com.cn/pdf/vona/P12_202005_04.pdf#page=1", null,
+                60, 45, 935.0775, Slots(60, 45, 1, 1, 2.3, 10.2), [.. AxRow(1, 0, 10.2, true), .. PkQuad(20.5, 13.5, 15)]),
+            Make("eu_4590", "欧标45系列", "TXCN-H6-4590C", Jlc(e45 + "2"), 943.03,
+                90, 45, 934.6171, Slots(90, 45, 2, 1, 2.7, 10.8), [.. AxRow(2, 45, 10.3, true), .. Corner(39, 16, 9.4), PkCenter(26.4)]),
+            Make("eu_5050", "欧标50槽10系列", "TXCY-H6-10-5050", Jlc(e50), 990.43,
+                50, 50, 996.3303, Slots(50, 50, 1, 1, 2.5, 10.2), [.. AxRow(1, 0, 15, true), .. PkQuad(14.2, 13, 10.8794)]),
+            Make("eu_50100", "欧标50槽10系列", "TXCY-H6-10-50100J", Jlc(e50), 2020.43,
+                100, 50, 2028.843, Slots(100, 50, 2, 1, 2.5, 10.2), [PkCenter(32), .. PkPair(25, 12)]),
+            Make("eu_6060_slot10", "欧标60槽10系列", "W-10-6060", "https://www.wellste.com/wp-content/uploads/2021/05/6060-aluminum-extrusion_Catalog.pdf#page=3", null,
+                60, 60, 1426.025, Slots(60, 60, 1, 1, 2.2, 10.2), [.. AxRow(1, 0, 10.2, true), .. PkQuad(20.75, 21.5, 13.5), .. PkQuad(10.3, 11, 16.9066)]),
+            Make("eu_6090", "欧标30系列", "TXCK-H6-6090", Jlc(e30b + "5"), 1265.98,
+                90, 60, 1253.9606, Slots(90, 60, 3, 2, 1.4, 8.2), [.. AxRow(1, 0, 22), .. PkPair(28, 30.2)]),
+            Make("eu_60120", "欧标30系列", "TXCK-H6-60120", Jlc(e30b + "5"), 1498.18,
+                120, 60, 1487.2226, Slots(120, 60, 4, 2, 1.4, 8.2), [.. PkPair(36.75, 41.5), PkCenter(28)]),
+            Make("eu_8080", "欧标40槽8系列", "TXCL-H6-8080", Jlc(e40 + "3"), 1717.87,
+                80, 80, 1718.5993, Slots(80, 80, 2, 2, 2.4, 8.2), [.. AxCorners(20, 20, 6.8, true, 5.15), PkCenter(75), .. PkQuad(34.8, 34.8, 6.2)]),
+            Make("gb_8080", "国标40系列", "TXCQ-H6-8080", Jlc(g40 + "4"), 1954.71,
+                80, 80, 1945.2, Slots(80, 80, 2, 2, 2, 8.3), [.. AxCorners(20, 20, 6.8), .. Corner(33.5, 33.5, 7), PkCenter(71)]),
+            Make("eu_80120", "欧标40槽8系列", "TXCL-H6-80120E", Jlc(e40 + "6"), 2863.59,
+                120, 80, 2855.7877, Slots(120, 80, 3, 2, 2.4, 8.2), [.. AxRow(1, 0, 22), .. AxCorners(40, 20, 6.8, true, 5.1), .. PkPair(34.5, 43)]),
+            Make("eu_80160", "欧标40槽8系列", "TXCL-H6-80160E", Jlc(e40 + "6"), 3739.33,
+                160, 80, 3728.1941, Slots(160, 80, 4, 2, 2.4, 8.2), [.. PkPair(45.2, 59.6), PkCenter(24.8)]),
+            Make("eu_9090", "欧标45系列", "TXCN-H6-9090C", Jlc(e45 + "2"), 2136.32,
+                90, 90, 2149.6673, Slots(90, 90, 2, 2, 2.4, 10.2), [.. AxCorners(22.5, 22.5, 10, true), PkCenter(84), .. PkQuad(39.1, 39.1, 7.6)]),
+            Make("eu_100100", "欧标50槽10系列", "TXCY-H6-10-100100J", Jlc(e50), 3301.35,
+                100, 100, 3300.276, Slots(100, 100, 2, 2, 2.5, 10.2), [.. AxCorners(25, 25, 12, true), PkCenter(88), .. PkQuad(42.5, 42.5, 8.5)]),
+        ];
+    }
 }

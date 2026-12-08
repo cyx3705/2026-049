@@ -13,9 +13,13 @@ $previousPath = $env:PATH
 try {
     $env:PATH = $engineDir + [IO.Path]::PathSeparator + $previousPath
     foreach ($row in $catalog) {
-        $stem = Join-Path $run.FullName ($row.Type + '-' + $row.Size)
-        & dotnet $engine --build-washer-report $row.Size $row.Type "$stem.step" "$stem.json"
-        if ($LASTEXITCODE -ne 0) { throw "STEP 回读失败 $($row.Type) $($row.Size)" }
+        $stem = Join-Path $run.FullName ($row.type + '-' + $row.size)
+        & dotnet $engine --build-washer-report $row.size $row.type "$stem.step" "$stem.json"
+        if ($LASTEXITCODE -ne 0) { throw "STEP 回读失败 $($row.type) $($row.size)" }
+        $r = (Get-Content -Raw -Encoding utf8 "$stem.json" | ConvertFrom-Json).readback
+        if ([Math]::Abs($r.volume_mm3 - $row.reference_volume_mm3) -gt [Math]::Max(0.0001, $row.reference_volume_mm3 * 0.00001)) {
+            throw "体积不符 $($row.type) $($row.size)"
+        }
     }
     Write-Host "PASS $($catalog.Count) 个 Toolbox 弹性垫圈配置  $($run.FullName)"
 }

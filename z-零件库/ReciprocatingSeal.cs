@@ -1,312 +1,137 @@
 using static Compago.SketchEdge;
-using System.Text.Json;
 
 namespace Compago;
 
 internal static class ReciprocatingSeal
 {
+    private static readonly double Tan20 = Math.Tan(20 * Math.PI / 180);
+    private static readonly double Tan35 = Math.Tan(35 * Math.PI / 180);
+    private static readonly double Tan30 = 1 / Math.Sqrt(3);
+    private static readonly double Tan75 = 2 + Math.Sqrt(3);
+
     internal static Shape Build(Geometry geometry, double grooveRadiusMm, SketchEdge[] contour) =>
         geometry.RevolveMeridian(grooveRadiusMm, contour);
 
-    // Meridian coordinates are measured from the groove radius and the lower mounting face.
-    internal static SketchEdge[] Meridian(int section) => section switch
+    // Parametric meridians for GB/T 10708.1/.2/.3 measured from groove radius and lower mounting face.
+    internal static SketchEdge[] WiperAB(double delta, double h, double s, double lipOff, double tipRatio)
     {
-        0 =>
+        double c = s / 14, ci = s / 7, tipX = -delta / 2 + lipOff / 2, tipY = h * tipRatio;
+        double xSlope = -0.8 * s - (tipY - h) * Tan20;
+        double ySlope = tipY - (-tipX - s) / Tan20;
+        if (ySlope >= ci)
+        {
+            return
+            [
+                LineAt(-c, 0), LineAt(0, c), LineAt(0, h - c), LineAt(-c, h), LineAt(-0.8 * s, h),
+                LineAt(xSlope, tipY), LineAt(tipX, tipY), LineAt(-s, ySlope), LineAt(-s, ci), LineAt(-s + ci, 0),
+            ];
+        }
+        double y0 = -ySlope;
+        return
         [
-            LineAt(-0.25, 0.0), LineAt(0.0, 0.25), LineAt(0.0, 4.75), LineAt(-0.25, 5.0), LineAt(-2.8, 5.0),
-            LineAt(-3.4066171, 6.6666667), LineAt(-4.7, 6.6666667), LineAt(-3.5, 3.3696938), LineAt(-3.5, 0.5),
-            LineAt(-3.0, 0.0),
-        ],
-        1 =>
+            LineAt(-c, y0), LineAt(0, y0 + c), LineAt(0, y0 + h - c), LineAt(-c, y0 + h), LineAt(-0.8 * s, y0 + h),
+            LineAt(xSlope, y0 + tipY), LineAt(tipX, y0 + tipY), LineAt(-s, 0), LineAt(-s, y0 - ci), LineAt(-s + ci, y0),
+        ];
+    }
+
+    internal static SketchEdge[] WiperC(double delta, double h, double s, double lipOff, double sealLipOff)
+    {
+        double sealX = -delta / 2 + sealLipOff / 2, lipX = -delta / 2 + lipOff / 2;
+        double xOut = sealX + s, c0 = h / 15, yCham = h / 5, tipY = 5 * h / 3;
+        double xSlopeTop = lipX + s / 4, x5 = xSlopeTop + (tipY - h) * Tan30;
+        double y8 = (lipX + tipY * Tan30 - sealX + yCham * Tan35) / (Tan30 + Tan35);
+        double x8 = sealX + (y8 - yCham) * Tan35;
+        double rxR = xOut - 1.75, rxL = xOut - 3.75, ry = 0.8, dRx = ry * Tan30;
+        return
         [
-            LineAt(-0.25, 0.0), LineAt(0.0, 0.25), LineAt(0.0, 4.75), LineAt(-0.25, 5.0), LineAt(-2.8, 5.0),
-            LineAt(-3.4066171, 6.6666667), LineAt(-4.75, 6.6666667), LineAt(-3.5, 3.2323199), LineAt(-3.5, 0.5),
-            LineAt(-3.0, 0.0),
-        ],
-        2 =>
+            LineAt(xOut - c0, 0), LineAt(xOut, c0), LineAt(xOut, yCham), LineAt(0, yCham + xOut / Tan30),
+            LineAt(0, h), LineAt(x5, h), LineAt(xSlopeTop, tipY), LineAt(lipX, tipY),
+            LineAt(x8, y8), LineAt(sealX, yCham), LineAt(sealX, c0), LineAt(sealX + c0, 0),
+            LineAt(rxL, 0), LineAt(rxL + dRx, ry), LineAt(rxR - dRx, ry), LineAt(rxR, 0),
+        ];
+    }
+
+    internal static SketchEdge[] YSeal(double h, double s, double s1, double heelOff, double lipOff)
+    {
+        double x0 = heelOff / 2, x1 = x0 - s1, xMid = (x0 + x1) / 2;
+        double lipShift = lipOff / 2 - (x0 + (s - s1) / 2);
+        double vSpan = h / 3 * Tan20, dTip = (s / 2 - s1 / 6 - vSpan) / (1 + Math.Sqrt(2));
+        double tipY = h - dTip, dPeak = dTip * Math.Sqrt(2);
+        double y0 = tipY - (s - s1) / 2 * Tan75;
+        double vShift = lipShift * ((2 * h / 3 - y0) / (tipY - y0));
+        double vInL = xMid - s1 / 6 + vShift, vInR = xMid + s1 / 6 + vShift;
+        double tipL = xMid - s / 2 + lipShift, tipR = xMid + s / 2 + lipShift;
+        return
         [
-            LineAt(-0.3071429, 0.0), LineAt(0.0, 0.3071429), LineAt(0.0, 5.9928571), LineAt(-0.3071429, 6.3),
-            LineAt(-3.44, 6.3), LineAt(-4.2043375, 8.4), LineAt(-6.0, 8.4), LineAt(-4.3, 3.7292884),
-            LineAt(-4.3, 0.6142857), LineAt(-3.6857143, 0.0),
-        ],
-        3 =>
+            LineAt(x0, y0), LineAt(x0, 0), LineAt(x1, 0), LineAt(x1, y0),
+            LineAt(tipL, tipY), LineAt(tipL + dTip, h), LineAt(tipL + dTip + dPeak, h),
+            LineAt(vInL, 2 * h / 3), LineAt(vInR, 2 * h / 3),
+            LineAt(tipR - dTip - dPeak, h), LineAt(tipR - dTip, h), LineAt(tipR, tipY),
+        ];
+    }
+
+    internal static SketchEdge[] DrumG(double h, double s, double s1, double outerOff)
+    {
+        double xMax = outerOff / 2, midY = h / 2, tan = (s - s1) / h, theta = Math.Atan(tan);
+        double ptX = xMax - s * (1 - Math.Cos(theta)), ptY = midY + s * Math.Sin(theta);
+        double xOut = ptX - (h - ptY) * tan, xIn = xOut - s1, xMid = (xIn + xOut) / 2;
+        double xMin = 2 * xMid - xMax, ptLX = 2 * xMid - ptX;
+        double tLY = midY + s * Math.Sin(theta / 2), tLX = xMin + s * (1 - Math.Cos(theta / 2));
+        return
         [
-            LineAt(-0.4642857, 0.0), LineAt(0.0, 0.4642857), LineAt(0.0, 9.0357143), LineAt(-0.4642857, 9.5),
-            LineAt(-5.2, 9.5), LineAt(-6.3525724, 12.6666667), LineAt(-8.75, 12.6666667), LineAt(-6.5, 6.4848425),
-            LineAt(-6.5, 0.9285714), LineAt(-5.5714286, 0.0),
-        ],
-        4 =>
+            ArcAt(xMin, midY, tLX, tLY), LineAt(ptLX, ptY), LineAt(xIn, h), LineAt(xOut, h),
+            ArcAt(ptX, ptY, xMax, midY), LineAt(ptX, h - ptY), LineAt(xOut, 0), LineAt(xIn, 0),
+            ArcAt(ptLX, h - ptY, tLX, h - tLY),
+        ];
+    }
+
+    internal static SketchEdge[] ChevronS(double h, double s3, double s13, double outerOff)
+    {
+        double r = h / 5, baseX = outerOff / 2 - s3;
+        double dx1 = 2 * s3 - 3 * s13, dy1 = 3 * r, len1 = Math.Sqrt(dx1 * dx1 + dy1 * dy1);
+        double nx1 = dy1 / len1, ny1 = dx1 / len1;
+        double cxTop = s13 + dx1 / 3 - r / nx1, cyTop = 4 * r;
+        double aTop = (Math.Atan2(ny1, nx1) + Math.PI / 2) / 2;
+
+        double len2 = Math.Sqrt(s13 * s13 + r * r), nx2 = r / len2, ny2 = s13 / len2;
+        double c1 = r + nx1 * s13 + ny1 * 5 * r, c2 = r + nx2 * s3 + ny2 * 3 * r;
+        double det = nx1 * ny2 - ny1 * nx2;
+        double cxSh = (c1 * ny2 - ny1 * c2) / det, cySh = (nx1 * c2 - c1 * nx2) / det;
+        double p2x = cxSh - r * nx1, p2y = cySh - r * ny1, p3x = cxSh - r * nx2, p3y = cySh - r * ny2;
+        double aSh = (Math.Atan2(p2y - cySh, p2x - cxSh) + Math.Atan2(p3y - cySh, p3x - cxSh)) / 2;
+
+        double cy5 = 2 * r + (r * len2 - r * r) / s13, cxCr2 = s3 - r;
+        double p6x = cxCr2 + r * nx2, p6y = cy5 - r * ny2;
+        double aCr2 = Math.Atan2(p6y - cy5, p6x - cxCr2) / 2;
+
+        double m4 = -nx2 / ny2, dk = 3 * r + (nx2 * s3 - r) / ny2 - cy5;
+        double qa = 1 + m4 * m4, qb = -2 * s3 + 2 * m4 * dk, qc = s3 * s3 + dk * dk - r * r;
+        double cx4 = (-qb - Math.Sqrt(Math.Max(0, qb * qb - 4 * qa * qc))) / (2 * qa), cy4 = m4 * cx4 + dk + cy5;
+        double p4x = cx4 + r * nx2, p4y = cy4 + r * ny2;
+        double aCr1 = (Math.Atan2(p4y - cy4, p4x - cx4) + Math.Atan2(cy5 - cy4, s3 - cx4)) / 2;
+
+        return
         [
-            LineAt(-0.4642857, 7.2525446), LineAt(0.0, 7.7168303), LineAt(0.0, 16.2882589),
-            LineAt(-0.4642857, 16.7525446), LineAt(-5.2, 16.7525446), LineAt(-6.3525724, 19.9192113),
-            LineAt(-13.75, 19.9192113), LineAt(-6.5, 0.0), LineAt(-6.5, 6.3239732), LineAt(-5.5714286, 7.2525446),
-        ],
-        5 =>
-        [
-            LineAt(-0.6214286, 0.0), LineAt(0.0, 0.6214286), LineAt(0.0, 11.8785714), LineAt(-0.6214286, 12.5),
-            LineAt(-6.96, 12.5), LineAt(-8.4765426, 16.6666667), LineAt(-11.5, 16.6666667),
-            LineAt(-8.7, 8.9737299), LineAt(-8.7, 1.2428571), LineAt(-7.4571429, 0.0),
-        ],
-        6 =>
-        [
-            LineAt(-0.25, 0.0), LineAt(0.0, 0.25), LineAt(0.0, 4.75), LineAt(-0.25, 5.0), LineAt(-2.8, 5.0),
-            LineAt(-4.0132341, 8.3333333), LineAt(-4.7, 8.3333333), LineAt(-3.5, 5.0363604), LineAt(-3.5, 0.5),
-            LineAt(-3.0, 0.0),
-        ],
-        7 =>
-        [
-            LineAt(-0.3071429, 0.0), LineAt(0.0, 0.3071429), LineAt(0.0, 6.6928571), LineAt(-0.3071429, 7.0),
-            LineAt(-3.44, 7.0), LineAt(-5.1385278, 11.6666667), LineAt(-5.75, 11.6666667),
-            LineAt(-4.3, 7.6828244), LineAt(-4.3, 0.6142857), LineAt(-3.6857143, 0.0),
-        ],
-        8 =>
-        [
-            LineAt(-0.3071429, 0.0), LineAt(0.0, 0.3071429), LineAt(0.0, 6.6928571), LineAt(-0.3071429, 7.0),
-            LineAt(-3.44, 7.0), LineAt(-5.1385278, 11.6666667), LineAt(-6.0, 11.6666667), LineAt(-4.3, 6.9959551),
-            LineAt(-4.3, 0.6142857), LineAt(-3.6857143, 0.0),
-        ],
-        9 =>
-        [
-            LineAt(-0.4642857, 0.0), LineAt(0.0, 0.4642857), LineAt(0.0, 8.5357143), LineAt(-0.4642857, 9.0),
-            LineAt(-5.2, 9.0), LineAt(-7.3838214, 15.0), LineAt(-8.75, 15.0), LineAt(-6.5, 8.8181758),
-            LineAt(-6.5, 0.9285714), LineAt(-5.5714286, 0.0),
-        ],
-        10 =>
-        [
-            LineAt(-0.6214286, 0.0), LineAt(0.0, 0.6214286), LineAt(0.0, 11.3785714), LineAt(-0.6214286, 12.0),
-            LineAt(-6.96, 12.0), LineAt(-9.8717619, 20.0), LineAt(-11.5, 20.0), LineAt(-8.7, 12.3070632),
-            LineAt(-8.7, 1.2428571), LineAt(-7.4571429, 0.0),
-        ],
-        11 =>
-        [
-            LineAt(0.5333333, 0.0), LineAt(0.8, 0.2666667), LineAt(0.8, 0.8), LineAt(0.0, 2.1856406),
-            LineAt(0.0, 4.0), LineAt(-1.0103993, 4.0), LineAt(-2.55, 6.6666667), LineAt(-3.6, 6.6666667),
-            LineAt(-1.6531933, 3.2946985), LineAt(-3.4, 0.8), LineAt(-3.4, 0.2666667), LineAt(-3.1333333, 0.0),
-            LineAt(-2.95, 0.0), LineAt(-2.4881198, 0.8), LineAt(-1.4118802, 0.8), LineAt(-0.95, 0.0),
-        ],
-        12 =>
-        [
-            LineAt(0.6666667, 0.0), LineAt(1.0, 0.3333333), LineAt(1.0, 1.0), LineAt(0.0, 2.7320508),
-            LineAt(0.0, 5.0), LineAt(-1.4504991, 5.0), LineAt(-3.375, 8.3333333), LineAt(-4.75, 8.3333333),
-            LineAt(-2.3164916, 4.1183732), LineAt(-4.5, 1.0), LineAt(-4.5, 0.3333333), LineAt(-4.1666667, 0.0),
-            LineAt(-2.75, 0.0), LineAt(-2.2881198, 0.8), LineAt(-1.2118802, 0.8), LineAt(-0.75, 0.0),
-        ],
-        13 =>
-        [
-            LineAt(0.8, 0.0), LineAt(1.2, 0.4), LineAt(1.2, 1.2), LineAt(0.0, 3.278461), LineAt(0.0, 6.0),
-            LineAt(-1.8905989, 6.0), LineAt(-4.2, 10.0), LineAt(-5.9, 10.0), LineAt(-2.9797899, 4.9420478),
-            LineAt(-5.6, 1.2), LineAt(-5.6, 0.4), LineAt(-5.2, 0.0), LineAt(-2.55, 0.0), LineAt(-2.0881198, 0.8),
-            LineAt(-1.0118802, 0.8), LineAt(-0.55, 0.0),
-        ],
-        14 =>
-        [
-            LineAt(0.9333333, 0.0), LineAt(1.5, 0.5666667), LineAt(1.5, 1.7), LineAt(0.0, 4.2980762),
-            LineAt(0.0, 8.5), LineAt(-2.8783485, 8.5), LineAt(-6.15, 14.1666667), LineAt(-8.6, 14.1666667),
-            LineAt(-4.5195254, 7.0990773), LineAt(-8.3, 1.7), LineAt(-8.3, 0.5666667), LineAt(-7.7333333, 0.0),
-            LineAt(-2.25, 0.0), LineAt(-1.7881198, 0.8), LineAt(-0.7118802, 0.8), LineAt(-0.25, 0.0),
-        ],
-        15 =>
-        [
-            LineAt(1.5666667, 0.0), LineAt(2.3, 0.7333333), LineAt(2.3, 2.2), LineAt(0.0, 6.1837169),
-            LineAt(0.0, 11.0), LineAt(-3.766098, 11.0), LineAt(-8.0, 18.3333333), LineAt(-11.3, 18.3333333),
-            LineAt(-6.0140691, 9.1778325), LineAt(-10.9, 2.2), LineAt(-10.9, 0.7333333), LineAt(-10.1666667, 0.0),
-            LineAt(-1.45, 0.0), LineAt(-0.9881198, 0.8), LineAt(0.0881198, 0.8), LineAt(0.55, 0.0),
-        ],
-        16 =>
-        [
-            LineAt(-0.6, 6.9349024), LineAt(-0.6, 0.0), LineAt(-11.9, 0.0), LineAt(-11.9, 6.9349024),
-            LineAt(-13.6, 13.2793888), LineAt(-12.0793888, 14.8), LineAt(-9.9289198, 14.8),
-            LineAt(-8.1333333, 9.8666667), LineAt(-4.3666667, 9.8666667), LineAt(-2.5710802, 14.8),
-            LineAt(-0.4206112, 14.8), LineAt(1.1, 13.2793888),
-        ],
-        17 =>
-        [
-            LineAt(-0.75, 8.6512659), LineAt(-0.75, 0.0), LineAt(-14.25, 0.0), LineAt(-14.25, 8.6512659),
-            LineAt(-16.4, 16.6751752), LineAt(-14.5751752, 18.5), LineAt(-11.9944831, 18.5),
-            LineAt(-9.75, 12.3333333), LineAt(-5.25, 12.3333333), LineAt(-3.0055169, 18.5),
-            LineAt(-0.4248248, 18.5), LineAt(1.4, 16.6751752),
-        ],
-        18 =>
-        [
-            LineAt(-1.0, 10.6829555), LineAt(-1.0, 0.0), LineAt(-19.0, 0.0), LineAt(-19.0, 10.6829555),
-            LineAt(-21.55, 20.5728901), LineAt(-19.1228901, 23.0), LineAt(-15.6904385, 23.0),
-            LineAt(-12.9529787, 15.3333333), LineAt(-6.9529787, 15.3333333), LineAt(-4.1095615, 23.0),
-            LineAt(-0.6771099, 23.0), LineAt(1.75, 20.5728901),
-        ],
-        19 =>
-        [
-            LineAt(-1.0, 10.6829555), LineAt(-1.0, 0.0), LineAt(-19.0, 0.0), LineAt(-19.0, 10.6829555),
-            LineAt(-21.65, 20.5728901), LineAt(-19.2228901, 23.0), LineAt(-15.7904385, 23.0),
-            LineAt(-13.0, 15.3333333), LineAt(-7.0, 15.3333333), LineAt(-4.2095615, 23.0),
-            LineAt(-0.7771099, 23.0), LineAt(1.65, 20.5728901),
-        ],
-        20 =>
-        [
-            LineAt(-0.0727926, 4.4), LineAt(0.5, 3.8272074), LineAt(-0.25, 1.0281693), LineAt(-0.25, 0.0),
-            LineAt(-3.75, 0.0), LineAt(-3.75, 1.0281693), LineAt(-4.5, 3.8272074), LineAt(-3.9272074, 4.4),
-            LineAt(-3.1171563, 4.4), LineAt(-2.5833333, 2.9333333), LineAt(-1.4166667, 2.9333333),
-            LineAt(-0.8828437, 4.4),
-        ],
-        21 =>
-        [
-            LineAt(-0.3, 1.0281693), LineAt(-0.3, 0.0), LineAt(-3.8, 0.0), LineAt(-3.8, 1.0281693),
-            LineAt(-4.45, 3.8272074), LineAt(-3.8772074, 4.4), LineAt(-3.0671563, 4.4),
-            LineAt(-2.5652684, 2.9333333), LineAt(-1.3986017, 2.9333333), LineAt(-0.8328437, 4.4),
-            LineAt(-0.0227926, 4.4), LineAt(0.55, 3.8272074),
-        ],
-        22 =>
-        [
-            LineAt(-0.3, 1.5422701), LineAt(-0.3, 0.0), LineAt(-4.7, 0.0), LineAt(-4.7, 1.5422701),
-            LineAt(-5.6, 4.9011159), LineAt(-4.9011159, 5.6), LineAt(-3.9127444, 5.6),
-            LineAt(-3.2333333, 3.7333333), LineAt(-1.7666667, 3.7333333), LineAt(-1.0872556, 5.6),
-            LineAt(-0.0988841, 5.6), LineAt(0.6, 4.9011159),
-        ],
-        23 =>
-        [
-            LineAt(-0.3, 1.5422701), LineAt(-0.3, 0.0), LineAt(-4.7, 0.0), LineAt(-4.7, 1.5422701),
-            LineAt(-5.45, 4.9011159), LineAt(-4.7511159, 5.6), LineAt(-3.7627444, 5.6),
-            LineAt(-3.1354844, 3.7333333), LineAt(-1.6688177, 3.7333333), LineAt(-0.9372556, 5.6),
-            LineAt(0.0511159, 5.6), LineAt(0.75, 4.9011159),
-        ],
-        24 =>
-        [
-            LineAt(-0.0627418, 4.6), LineAt(0.5, 4.0372582), LineAt(-0.25, 1.2382201), LineAt(-0.25, 0.0),
-            LineAt(-3.75, 0.0), LineAt(-3.75, 1.2382201), LineAt(-4.5, 4.0372582), LineAt(-3.9372582, 4.6),
-            LineAt(-3.141421, 4.6), LineAt(-2.5833333, 3.0666667), LineAt(-1.4166667, 3.0666667),
-            LineAt(-0.858579, 4.6),
-        ],
-        25 =>
-        [
-            LineAt(-0.4, 3.2338763), LineAt(-0.4, 0.0), LineAt(-7.1, 0.0), LineAt(-7.1, 3.2338763),
-            LineAt(-8.25, 7.5257348), LineAt(-7.2757348, 8.5), LineAt(-5.8979157, 8.5),
-            LineAt(-4.8666667, 5.6666667), LineAt(-2.6333333, 5.6666667), LineAt(-1.6020843, 8.5),
-            LineAt(-0.2242652, 8.5), LineAt(0.75, 7.5257348),
-        ],
-        26 =>
-        [
-            LineAt(-0.5, 4.8204572), LineAt(-0.5, 0.0), LineAt(-9.5, 0.0), LineAt(-9.5, 4.8204572),
-            LineAt(-10.9, 10.0453283), LineAt(-9.6453283, 11.3), LineAt(-7.8709545, 11.3),
-            LineAt(-6.5, 7.5333333), LineAt(-3.5, 7.5333333), LineAt(-2.1290455, 11.3), LineAt(-0.3546717, 11.3),
-            LineAt(0.9, 10.0453283),
-        ],
-        27 =>
-        [
-            ArcAt(-4.1445325, 3.25, -4.1253822, 3.6693048), LineAt(-4.0680906, 4.0851184),
-            LineAt(-3.6222663, 6.5), LineAt(-0.2222663, 6.5), ArcAt(0.223558, 4.0851184, 0.3, 3.25),
-            LineAt(0.223558, 2.4148816), LineAt(-0.2222663, 0.0), LineAt(-3.6222663, 0.0),
-            ArcAt(-4.0680906, 2.4148816, -4.1253822, 2.8306952),
-        ],
-        28 =>
-        [
-            ArcAt(-5.1738522, 4.25, -5.1521274, 4.7471832), LineAt(-5.0871185, 5.2405764),
-            LineAt(-4.5119261, 8.5), LineAt(-0.3119261, 8.5), ArcAt(0.2632663, 5.2405764, 0.35, 4.25),
-            LineAt(0.2632663, 3.2594236), LineAt(-0.3119261, 0.0), LineAt(-4.5119261, 0.0),
-            ArcAt(-5.0871185, 3.2594236, -5.1521274, 3.7528168),
-        ],
-        29 =>
-        [
-            ArcAt(-7.8063855, 7.25, -7.788567, 7.7968401), LineAt(-7.735187, 8.3413602), LineAt(-6.9281928, 14.5),
-            LineAt(-0.4281928, 14.5), ArcAt(0.3788014, 8.3413602, 0.45, 7.25), LineAt(0.3788014, 6.1586398),
-            LineAt(-0.4281928, 0.0), LineAt(-6.9281928, 0.0), ArcAt(-7.735187, 6.1586398, -7.788567, 6.7031599),
-        ],
-        30 =>
-        [
-            ArcAt(-10.3211284, 9.0, -10.2989274, 9.6985197), LineAt(-10.2324139, 10.3942198),
-            LineAt(-9.2605642, 18.0), LineAt(-0.5605642, 18.0), ArcAt(0.4112855, 10.3942198, 0.5, 9.0),
-            LineAt(0.4112855, 7.6057802), LineAt(-0.5605642, 0.0), LineAt(-9.2605642, 0.0),
-            ArcAt(-10.2324139, 7.6057802, -10.2989274, 8.3014803),
-        ],
-        31 =>
-        [
-            ArcAt(-12.8506953, 12.0, -12.8259398, 12.8232187), LineAt(-12.7517626, 13.6434623),
-            LineAt(-11.5003477, 24.0), LineAt(-0.7003477, 24.0), ArcAt(0.5510673, 13.6434623, 0.65, 12.0),
-            LineAt(0.5510673, 10.3565377), LineAt(-0.7003477, 0.0), LineAt(-11.5003477, 0.0),
-            ArcAt(-12.7517626, 10.3565377, -12.8259398, 11.1767813),
-        ],
-        32 =>
-        [
-            ArcAt(-15.4783629, 14.0, -15.444651, 15.0542083), LineAt(-15.3436532, 16.1041088),
-            LineAt(-13.8141814, 28.0), LineAt(-0.9141814, 28.0), ArcAt(0.6152903, 16.1041088, 0.75, 14.0),
-            LineAt(0.6152903, 11.8958912), LineAt(-0.9141814, 0.0), LineAt(-13.8141814, 0.0),
-            ArcAt(-15.3436532, 11.8958912, -15.444651, 12.9457917),
-        ],
-        33 =>
-        [
-            ArcAt(-20.6487974, 20.0, -20.6175546, 21.1667097), LineAt(-20.5239156, 22.3300752),
-            LineAt(-18.6243987, 40.0), LineAt(-1.1243987, 40.0), ArcAt(0.7751182, 22.3300752, 0.9, 20.0),
-            LineAt(0.7751182, 17.6699248), LineAt(-1.1243987, 0.0), LineAt(-18.6243987, 0.0),
-            ArcAt(-20.5239156, 17.6699248, -20.6175546, 18.8332903),
-        ],
-        34 =>
-        [
-            ArcAt(-2.7127341, 6.5, -2.0235928, 6.3023086), LineAt(-1.5440473, 5.7693603),
-            ArcAt(-1.1380288, 4.9359539, -0.9005348, 4.5981868), LineAt(-0.5691005, 4.3519323),
-            ArcAt(-0.3660229, 4.2463319, 0.0607197, 3.8906314), ArcAt(0.3, 3.3892563, 0.1112349, 2.7146031),
-            LineAt(-0.4002414, 2.2358744), ArcAt(-0.5691005, 2.1480677, -0.9005348, 1.9018132),
-            LineAt(-1.1380288, 1.5640461), ArcAt(-1.5440473, 0.7306397, -2.0235928, 0.1976914),
-            LineAt(-2.7127341, 0.0), LineAt(-4.4, 0.0), LineAt(-4.4, 6.5),
-        ],
-        35 =>
-        [
-            ArcAt(-3.4093795, 8.5, -2.4515441, 8.2044755), LineAt(-1.826725, 7.4206488),
-            ArcAt(-1.4796315, 6.5355603, -1.1659313, 6.0249465), LineAt(-0.6945409, 5.6549124),
-            ArcAt(-0.5128355, 5.5583814, 0.043597, 5.0850408), ArcAt(0.35, 4.4218775, 0.1070276, 3.5460518),
-            LineAt(-0.5524361, 2.9205808), ArcAt(-0.6945409, 2.8450876, -1.1659313, 2.4750535),
-            LineAt(-1.4796315, 1.9644397), ArcAt(-1.826725, 1.0793512, -2.4515441, 0.2955245),
-            LineAt(-3.4093795, 0.0), LineAt(-5.45, 0.0), LineAt(-5.45, 8.5),
-        ],
-        36 =>
-        [
-            ArcAt(-5.509211, 14.5, -3.8857659, 14.0030035), LineAt(-2.8187666, 12.6823627),
-            ArcAt(-2.1442358, 11.0056718, -1.689645, 10.2411564), LineAt(-1.0247253, 9.6503785),
-            ArcAt(-0.8664289, 9.5483653, 0.0412077, 8.6162619), ArcAt(0.45, 7.3811467, 0.096145, 5.9929299),
-            LineAt(-0.8790661, 4.9434907), ArcAt(-1.0247253, 4.8496215, -1.689645, 4.2588436),
-            LineAt(-2.1442358, 3.4943282), ArcAt(-2.8187666, 1.8176373, -3.8857659, 0.4969965),
-            LineAt(-5.509211, 0.0), LineAt(-8.05, 0.0), LineAt(-8.05, 14.5),
-        ],
-        37 =>
-        [
-            ArcAt(-7.3355008, 18.0, -5.4988327, 17.4962316), LineAt(-4.1761953, 16.1259169),
-            ArcAt(-2.6826528, 13.3919747, -2.1681653, 12.6755692), LineAt(-1.4949204, 12.1057661),
-            ArcAt(-1.1158442, 11.8576435, 0.0050756, 10.6884743), ArcAt(0.5, 9.146246, 0.066833, 7.4341804),
-            LineAt(-1.128427, 6.1341205), ArcAt(-1.4949204, 5.8942339, -2.1681653, 5.3244308),
-            LineAt(-2.6826528, 4.6080253), ArcAt(-4.1761953, 1.8740831, -5.4988327, 0.5037684),
-            LineAt(-7.3355008, 0.0), LineAt(-10.7, 0.0), LineAt(-10.7, 18.0),
-        ],
-        38 =>
-        [
-            ArcAt(-9.2916078, 24.0, -6.7223886, 23.2545176), LineAt(-4.9512143, 21.2496303),
-            ArcAt(-3.4046312, 17.9745131, -2.7185698, 16.9119325), LineAt(-1.7787738, 16.0654449),
-            ArcAt(-1.4282946, 15.8251163, 0.0411955, 14.2188474), ArcAt(0.65, 12.1286661, 0.0967501, 9.891455),
-            LineAt(-1.4354639, 8.1699676), ArcAt(-1.7787738, 7.9345551, -2.7185698, 7.0880675),
-            LineAt(-3.4046312, 6.0254869), ArcAt(-4.9512143, 2.7503697, -6.7223886, 0.7454824),
-            LineAt(-9.2916078, 0.0), LineAt(-13.25, 0.0), LineAt(-13.25, 24.0),
-        ],
-        39 =>
-        [
-            ArcAt(-10.9630296, 28.0, -7.9270442, 27.1056128), LineAt(-5.8608253, 24.7081401),
-            ArcAt(-4.2246901, 21.0914202, -3.3721649, 19.7526127), LineAt(-2.1782555, 18.706771),
-            ArcAt(-1.7731088, 18.4429546, -0.0264069, 16.6304893), ArcAt(0.75, 14.2360812, 0.073023, 11.5670281),
-            LineAt(-1.7942302, 9.5432919), ArcAt(-2.1782555, 9.293229, -3.3721649, 8.2473873),
-            LineAt(-4.2246901, 6.9085798), ArcAt(-5.8608253, 3.2918599, -7.9270442, 0.8943872),
-            LineAt(-10.9630296, 0.0), LineAt(-15.95, 0.0), LineAt(-15.95, 28.0),
-        ],
-        40 =>
-        [
-            ArcAt(-14.8660738, 40.0, -10.1883915, 38.4899375), LineAt(-7.2766074, 34.5298221),
-            ArcAt(-5.9680016, 30.6040047, -4.7361886, 28.2778776), LineAt(-2.8161368, 26.4774245),
-            ArcAt(-2.6415761, 26.3610508, -0.1665496, 23.7315048), ArcAt(0.9, 20.2814701, -0.0466032, 16.5066067),
-            LineAt(-2.6623984, 13.6250677), ArcAt(-2.8161368, 13.5225755, -4.7361886, 11.7221224),
-            LineAt(-5.9680016, 9.3959953), ArcAt(-7.2766074, 5.4701779, -10.1883915, 1.5100625),
-            LineAt(-14.8660738, 0.0), LineAt(-21.1, 0.0), LineAt(-21.1, 40.0),
-        ],
-        _ => throw new ArgumentOutOfRangeException(nameof(section)),
-    };
+            ArcAt(baseX + cxTop, 5 * r, baseX + cxTop + r * Math.Cos(aTop), cyTop + r * Math.Sin(aTop)),
+            LineAt(baseX + cxTop + r * nx1, cyTop + r * ny1),
+            ArcAt(baseX + p2x, p2y, baseX + cxSh + r * Math.Cos(aSh), cySh + r * Math.Sin(aSh)),
+            LineAt(baseX + p3x, p3y),
+            ArcAt(baseX + p4x, p4y, baseX + cx4 + r * Math.Cos(aCr1), cy4 + r * Math.Sin(aCr1)),
+            ArcAt(baseX + s3, cy5, baseX + cxCr2 + r * Math.Cos(aCr2), cy5 + r * Math.Sin(aCr2)),
+            LineAt(baseX + p6x, p6y),
+            ArcAt(baseX + p3x, h - p3y, baseX + cxSh + r * Math.Cos(aSh), h - cySh - r * Math.Sin(aSh)),
+            LineAt(baseX + p2x, h - p2y),
+            ArcAt(baseX + cxTop + r * nx1, h - cyTop - r * ny1, baseX + cxTop + r * Math.Cos(aTop), h - cyTop - r * Math.Sin(aTop)),
+            LineAt(baseX + cxTop, 0),
+            LineAt(baseX, 0),
+            LineAt(baseX, h),
+        ];
+    }
 }
 
 internal static class SealSpecs
 {
-    internal sealed record Row(string Type, string Size, double GrooveRadius, int Section,
+    internal sealed record Row(string Type, string Size, double GrooveRadius, Func<SketchEdge[]> Contour,
         Dictionary<string, double> Dimensions)
     {
         internal string Name => $"seal-{Type}-{Size}";
@@ -319,22 +144,137 @@ internal static class SealSpecs
         };
     }
 
-    private sealed record Catalog(Row[] Rows);
-    private static readonly Catalog Data = Read();
-    private static Catalog Read()
-    {
-        using var stream = typeof(SealSpecs).Assembly.GetManifestResourceStream("Compago.SealCatalog.json")
-            ?? throw new InvalidDataException("Missing seal catalog");
-        return JsonSerializer.Deserialize<Catalog>(stream) ?? throw new InvalidDataException("Empty seal catalog");
-    }
+    private static readonly double[] RodDiameters =
+    [
+        6, 8, 10, 12, 14, 16, 18, 20, 22, 25, 28, 32, 36, 40, 45, 50, 56, 60, 63,
+        70, 80, 90, 100, 110, 125, 140, 160, 180, 200, 220, 250, 280, 320, 360,
+    ];
 
-    internal static string[] Types() => Data.Rows.Select(r => r.Type).Distinct().ToArray();
+    internal static readonly Row[] Rows = BuildRows();
+
+    internal static string[] Types() => Rows.Select(r => r.Type).Distinct().ToArray();
 
     internal static Row Resolve(string type, string size)
     {
-        var family = Data.Rows.Where(r => string.Equals(r.Type, type, StringComparison.OrdinalIgnoreCase)).ToArray();
+        var family = Rows.Where(r => string.Equals(r.Type, type, StringComparison.OrdinalIgnoreCase)).ToArray();
         return family.FirstOrDefault(r => string.Equals(r.Size, size, StringComparison.OrdinalIgnoreCase))
             ?? throw new ArgumentException(family.Length == 0 ? $"密封型式可选 {string.Join("、", Types())}"
                 : $"{type} 未收录 {size}。规格可选 {string.Join("、", family.Select(r => r.Size))}");
+    }
+
+    private static Row[] BuildRows()
+    {
+        List<Row> rows = [];
+
+        // FA / FB / FC dust seals (GB/T 10708.3-2000, L == h). FA/FB share section thickness S by groove Delta.
+        double WiperS(double delta) => delta switch { 8 => 3.5, 10 => 4.3, 15 => 6.5, 20 => 8.7, _ => throw new InvalidDataException() };
+        void AddWiper(string type, double h, double delta, double lipOff, double[] inners,
+            double? customS = null, double? sealLipOff = null)
+        {
+            double s = customS ?? WiperS(delta);
+            foreach (var inner in inners)
+            {
+                double outer = inner + delta;
+                double effectiveLip = type == "FA" && inner == 180 ? -12.5 : lipOff;
+                Dictionary<string, double> dims = new() { ["s"] = s, ["h"] = h, ["lip"] = inner + effectiveLip, ["land"] = outer };
+                if (sealLipOff is double sealOff) dims["sealLip"] = inner + sealOff;
+                Func<SketchEdge[]> contour = type == "FC"
+                    ? () => ReciprocatingSeal.WiperC(delta, h, s, effectiveLip, sealLipOff!.Value)
+                    : () => ReciprocatingSeal.WiperAB(delta, h, s, effectiveLip, type == "FA" ? 4.0 / 3 : 5.0 / 3);
+                rows.Add(new(type, FormattableString.Invariant($"{inner:R}x{outer:R}x{h:R}"), outer / 2, contour, dims));
+            }
+        }
+
+        AddWiper("FA", 5, 8, -1.4, RodDiameters[..4]);
+        AddWiper("FA", 5, 8, -1.5, RodDiameters[4..16]);
+        AddWiper("FA", 6.3, 10, -2, RodDiameters[16..22]);
+        AddWiper("FA", 9.5, 15, -2.5, RodDiameters[22..29]);
+        AddWiper("FA", 12.5, 20, -3, RodDiameters[29..]);
+
+        AddWiper("FB", 5, 8, -1.4, RodDiameters[..3]);
+        AddWiper("FB", 7, 10, -1.5, RodDiameters[3..11]);
+        AddWiper("FB", 7, 10, -2, RodDiameters[11..22]);
+        AddWiper("FB", 9, 15, -2.5, RodDiameters[22..29]);
+        AddWiper("FB", 12, 20, -3, RodDiameters[29..]);
+
+        AddWiper("FC", 4, 6, -1.2, RodDiameters[..9], 4.2, -0.8);
+        AddWiper("FC", 5, 8, -1.5, RodDiameters[9..16], 5.5, -1.0);
+        AddWiper("FC", 6, 10, -1.8, RodDiameters[16..22], 6.8, -1.2);
+        AddWiper("FC", 8.5, 15, -2.2, RodDiameters[22..29], 9.8, -1.6);
+        AddWiper("FC", 11, 20, -2.6, RodDiameters[29..], 13.2, -1.8);
+
+        // Y_piston and Y_rod seals (GB/T 10708.1-2000) share cross-section S/S1/L/H by groove Delta.
+        var ySections = new Dictionary<double, (double L, double S, double S1, double H, double Lip, double Heel)>
+        {
+            [8] = (5, 5.0, 3.5, 4.4, 1.0, -0.5),
+            [10] = (6.3, 6.2, 4.4, 5.6, 1.2, -0.6),
+            [15] = (9.5, 9.0, 6.7, 8.5, 1.5, -0.8),
+            [20] = (12.5, 11.8, 9.0, 11.3, 1.8, -1.0),
+            [25] = (16, 14.7, 11.3, 14.8, 2.2, -1.2),
+            [30] = (20, 17.8, 13.5, 18.5, 2.8, -1.5),
+            [40] = (25, 23.3, 18.0, 23.0, 3.5, -2.0),
+        };
+        void AddY(string type, double delta, double[] primaries, double? h = null, double? lip = null, double? heel = null,
+            double? specialOuter = null, double? specialInner = null)
+        {
+            bool piston = type == "Y_piston";
+            var b = ySections[delta];
+            double uh = h ?? b.H, uLip = lip ?? (piston ? b.Lip : -b.Lip), uHeel = heel ?? (piston ? b.Heel : -b.Heel);
+            double sectionLip = Math.Abs(uLip), sectionHeel = -Math.Abs(uHeel);
+            foreach (var primary in primaries)
+            {
+                var (inner, outer) = piston
+                    ? (specialOuter == primary ? specialInner!.Value : primary - delta, primary)
+                    : (primary, primary + delta);
+                var refD = piston ? outer : inner;
+                var size = piston ? $"{outer:R}x{inner:R}x{b.L:R}" : $"{inner:R}x{outer:R}x{b.L:R}";
+                rows.Add(new(type, FormattableString.Invariant($"{size}"), outer / 2,
+                    () => ReciprocatingSeal.YSeal(uh, b.S, b.S1, sectionHeel, sectionLip), new()
+                    {
+                        ["s"] = b.S, ["s1"] = b.S1, ["h"] = uh, ["lip"] = refD + uLip, ["heel"] = refD + uHeel,
+                    }));
+            }
+        }
+
+        AddY("Y_piston", 25, [125, 140, 160, 180, 200, 220, 250]);
+        AddY("Y_piston", 30, [200, 220, 250, 280, 320, 360]);
+        AddY("Y_piston", 40, [400, 450, 500]);
+        AddY("Y_piston", 8, [12, 16]);
+        AddY("Y_piston", 8, [20, 25, 32, 40], lip: 1.1, heel: -0.6);
+        AddY("Y_piston", 10, [20, 25, 32, 40, 50, 63]);
+        AddY("Y_piston", 10, [56], lip: 1.5);
+        AddY("Y_piston", 15, [50, 56, 63, 70, 80, 90, 100, 110], specialOuter: 70, specialInner: 65);
+        AddY("Y_piston", 20, [70, 80, 90, 100, 110, 125, 140, 160, 180]);
+
+        AddY("Y_rod", 25, RodDiameters[26..29]);
+        AddY("Y_rod", 30, RodDiameters[29..32]);
+        AddY("Y_rod", 40, RodDiameters[32..], lip: -3.3);
+        AddY("Y_rod", 10, RodDiameters[11..16]);
+        AddY("Y_rod", 8, RodDiameters[..11], h: 4.6);
+        AddY("Y_rod", 15, [56, 63, 70, 80, 90]);
+        AddY("Y_rod", 20, RodDiameters[22..26]);
+
+        // G (drum) and S (chevron) seals (GB/T 10708.2-2000) share all 38 groove sizes and outer envelopes.
+        (double L, double Delta, double H, double S, double S1, double OuterOff, double S3, double S13, double[] Inners)[] gs =
+        [
+            (10, 8, 6.5, 4.6, 3.4, 0.6, 4.7, 2.5, [17, 24, 32]),
+            (12.5, 10, 8.5, 5.7, 4.2, 0.7, 5.8, 3.2, [15, 22, 30, 40, 46, 53]),
+            (20, 15, 14.5, 8.4, 6.5, 0.9, 8.5, 4.5, [35, 41, 48, 55, 65, 75, 85, 95]),
+            (25, 20, 18.0, 11.0, 8.7, 1.0, 11.2, 5.5, [60, 70, 80, 90, 105, 120, 140, 160]),
+            (32, 25, 24.0, 13.7, 10.8, 1.3, 13.9, 7.0, [100, 115, 135, 155]),
+            (36, 30, 28.0, 16.5, 12.9, 1.5, 16.7, 8.6, [170, 190, 220, 250, 290, 330]),
+            (50, 40, 40.0, 21.8, 17.5, 1.8, 22.0, 12.0, [360, 410, 460]),
+        ];
+        foreach (var g in gs)
+            foreach (var inner in g.Inners)
+            {
+                var outer = inner + g.Delta;
+                var size = FormattableString.Invariant($"{outer:R}x{inner:R}x{g.L:R}");
+                rows.Add(new("G", size, outer / 2, () => ReciprocatingSeal.DrumG(g.H, g.S, g.S1, g.OuterOff),
+                    new() { ["h"] = g.H, ["s"] = g.S, ["s1"] = g.S1, ["outer"] = outer + g.OuterOff }));
+                rows.Add(new("S", size, outer / 2, () => ReciprocatingSeal.ChevronS(g.H, g.S3, g.S13, g.OuterOff),
+                    new() { ["h"] = g.H, ["s"] = g.S, ["s1"] = g.S1, ["s3"] = g.S3, ["s13"] = g.S13, ["outer"] = outer + g.OuterOff }));
+            }
+        return rows.ToArray();
     }
 }

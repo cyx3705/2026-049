@@ -58,8 +58,6 @@ internal sealed class SourceWorkspace
         lock (editLock)
         {
             var files = Directory.EnumerateFiles(modelLibrary, "*.cs")
-                .Concat(Directory.EnumerateFiles(Path.Combine(modelLibrary, "规格"))
-                    .Where(path => Path.GetExtension(path) is ".cs" or ".json"))
                 .Order(StringComparer.Ordinal).Select(path =>
                     new PartSource(Path.GetRelativePath(modelLibrary, path), File.ReadAllBytes(path)))
                 .ToArray();

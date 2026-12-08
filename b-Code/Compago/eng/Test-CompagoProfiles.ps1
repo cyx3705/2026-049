@@ -9,8 +9,13 @@ $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 $engine = (Resolve-Path -LiteralPath (Join-Path $EngineDirectory 'Compago.Engine.dll')).Path
 $output = (New-Item -ItemType Directory -Force -Path $OutputDirectory).FullName
-$catalog = Join-Path $PSScriptRoot '../../../z-零件库/规格/AluminumProfileCatalog.json'
-$sections = Get-Content -LiteralPath $catalog -Raw | ConvertFrom-Json
+$savedPathForCatalog = $env:PATH
+try {
+    $env:PATH = (Split-Path -Parent $engine) + [IO.Path]::PathSeparator + $savedPathForCatalog
+    $sections = & dotnet $engine --list-specs profiles | ConvertFrom-Json
+    if ($LASTEXITCODE -ne 0) { throw "Failed to read aluminum profile specs" }
+}
+finally { $env:PATH = $savedPathForCatalog }
 $referenceCases = @(
     @{ Id = 'gb_2040';     Width = 40; Height = 20; Slots = 6; Throat = 4.3; Bore = 3.2; Corner = 4;   Lobed = $false }
     @{ Id = 'eu_2040';     Width = 40; Height = 20; Slots = 6; Throat = 6.2; Bore = 5;   Corner = 0;   Lobed = $false }
