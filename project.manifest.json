@@ -78,6 +78,7 @@
     "verifyChains": "pwsh -NoProfile -File ./b-Code/Compago/eng/Test-CompagoChains.ps1 -EngineDirectory <引擎目录> -OutputDirectory <新验证目录>",
     "verifyPulleys": "pwsh -NoProfile -File ./b-Code/Compago/eng/Test-CompagoPulleys.ps1 -EngineDirectory <引擎目录> -OutputDirectory <新验证目录>",
     "verifyTimingParts": "pwsh -NoProfile -File ./b-Code/Compago/eng/Test-CompagoTimingParts.ps1 -EngineDirectory <引擎目录> -OutputDirectory <新验证目录>",
+    "verifyCouplings": "pwsh -NoProfile -File ./b-Code/Compago/eng/Test-CompagoCouplings.ps1 -EngineDirectory <引擎目录> -OutputDirectory <新验证目录>",
     "workbench": "pwsh -NoProfile -File ./b-Code/Compago/eng/Start-CompagoWorkbench.ps1 -EngineDirectory <已有原生运行时目录>",
     "buildLinuxRuntime": "bash ./b-Code/Compago/eng/build-compago-linux-runtime.sh <OCCT-7.9.3源码目录> <Linux构建目录> <运行时输出目录>",
     "verifyLinuxCandidate": "bash ./b-Code/Compago/eng/test-compago-linux-candidate.sh <候选包路径> <验证输出目录>",

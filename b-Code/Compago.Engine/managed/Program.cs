@@ -153,6 +153,16 @@ try
         return 0;
     }
 
+    if (args is ["--build-coupling-report", var cpModel, var cpBore1, var cpBore2,
+        var cpBoreType, var cpKeyway, var cpStep, var cpReport])
+    {
+        double? bore1Mm = cpBore1 == "-" ? null : Parse(cpBore1);
+        double? bore2Mm = cpBore2 == "-" ? null : Parse(cpBore2);
+        var report = TransmissionCouplingStep.WriteVerifiedStep(cpModel, bore1Mm, bore2Mm, cpBoreType, bool.Parse(cpKeyway), cpStep);
+        File.WriteAllText(cpReport, JsonSerializer.Serialize(report));
+        return 0;
+    }
+
     if (args is ["--verify-washers", var washerDirectory])
     {
         FastenerWasherStep.VerifyAll(washerDirectory);

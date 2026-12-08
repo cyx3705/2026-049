@@ -2,7 +2,7 @@
 
 Compago 是 OneHistory 的个人代码化零件与结构库，继承 `0000-002-ModuleReady`。C# 保存零件生成和参数化装配规则，OCCT 执行原生 B-rep 几何运算。
 
-现行的 22 类零件和装配都在 [z-零件库](z-零件库/)。每类模型的 C# 文件定义建模尺寸和方法，规格表也保存在零件库。调试台保存后会单独编译模型并生成新的 STEP。
+现行的 23 类零件和装配都在 [z-零件库](z-零件库/)。每类模型的 C# 文件定义建模尺寸和方法，规格表也保存在零件库。调试台保存后会单独编译模型并生成新的 STEP。
 
 首版已验证双列轴承座从 Ø20 / 60 mm 重建到 Ø25 / 84 mm，并以 STEP AP242 保留装配层级和重复实例。
 
@@ -62,6 +62,15 @@ compago.transmission.timing_belt section=5M width_mm=15 path="M 0,-30 L 150,-30 
 ```
 
 依据 GB/T 11361-2018 / GB/T 11616-2013（英制梯形齿 `MXL`/`XXL`/`XL`/`L`/`H`/`XH`/`XXH`）、GB/T 24619-2021（圆弧齿 HTD `3M`/`5M`/`8M`/`14M`/`20M`）与 GB/T 13487-2025 / ISO 17396（公制梯形齿 `T2.5`/`T5`/`T10`/`T20`/`AT5`/`AT10`/`AT20`）生成同步轮和同步带 STEP。同步轮支持双/单/无挡边法兰（`flange=auto|double|single|none`）、四类轮体结构、`a`/`b`/`c` 轮毂、GB/T 6403.4-2008 倒角及 GB/T 1095-2003 键槽；同步带支持闭环环形带、直线开口带及按可选二维线条 `path` 连续排布。
+
+## 从 Vulcan 生成联轴器
+
+```text
+compago.transmission.coupling model=LM85 bore1_mm=20 bore2_mm=25 bore_type=Y keyway=true
+compago.transmission.coupling model=GYS5 bore1_mm=35 bore2_mm=40 bore_type=Y keyway=true
+```
+
+依据国家与机械行业标准生成可采购的标准联轴器 STEP AP242 装配体（共 36 个规格型号）：GB/T 5272-2017 梅花形弹性联轴器（`LM50`–`LM200`）、GB/T 5843-2003 凸缘联轴器与对中榫凸缘联轴器（`GY1`–`GY8` / `GYS1`–`GYS8`）、GB/T 4323-2017 弹性套柱销联轴器（`LT1`–`LT8`）、GB/T 5014-2003 弹性柱销联轴器（`LX1`–`LX6`）及 JB/T 9147-1999 膜片联轴器（`JMI1`–`JMI6`）。主从动端轴孔可独立指定或默认优选，长度系列按 GB/T 3852-2017（`Y` 长圆柱孔 / `J` 短圆柱孔），可选 GB/T 1095-2003 平键键槽与 GB/T 6403.4-2008 装配倒角。
 
 ## 从 Vulcan 生成轴承
 
