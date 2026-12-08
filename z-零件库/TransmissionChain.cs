@@ -338,14 +338,14 @@ internal static class TransmissionChain
 
     #region 2D 路径段与运动学排布求解
 
-    private abstract record CurveSegment(double Length)
+    internal abstract record CurveSegment(double Length)
     {
         internal abstract Point2D PointAt(double t);
         internal abstract (double T, Point2D Point) Project(Point2D p);
         internal abstract List<(double T, Point2D Point)> IntersectCircle(Point2D center, double radius, double minT);
     }
 
-    private sealed record LineSeg(Point2D A, Point2D B) : CurveSegment(A.DistanceTo(B))
+    internal sealed record LineSeg(Point2D A, Point2D B) : CurveSegment(A.DistanceTo(B))
     {
         internal override Point2D PointAt(double t) => new(A.X + (B.X - A.X) * t, A.Y + (B.Y - A.Y) * t);
 
@@ -387,7 +387,7 @@ internal static class TransmissionChain
         }
     }
 
-    private sealed record ArcSeg(Point2D Center, double Radius, double StartAngle, double SweepAngle)
+    internal sealed record ArcSeg(Point2D Center, double Radius, double StartAngle, double SweepAngle)
         : CurveSegment(Radius * Math.Abs(SweepAngle))
     {
         internal override Point2D PointAt(double t)
@@ -629,7 +629,7 @@ internal static class TransmissionChain
         return pts;
     }
 
-    private static Point2D PointAtArcFraction(IReadOnlyList<CurveSegment> segments, double totalLength, double fraction)
+    internal static Point2D PointAtArcFraction(IReadOnlyList<CurveSegment> segments, double totalLength, double fraction)
     {
         var target = Math.Clamp(fraction, 0.0, 1.0) * totalLength;
         double acc = 0;
@@ -645,7 +645,7 @@ internal static class TransmissionChain
         return segments[^1].PointAt(1.0);
     }
 
-    private static Point2D ClosestPointOnCurve(Point2D p, IReadOnlyList<CurveSegment> segments)
+    internal static Point2D ClosestPointOnCurve(Point2D p, IReadOnlyList<CurveSegment> segments)
     {
         var bestDist = double.PositiveInfinity;
         var best = segments[0].PointAt(0);
@@ -674,7 +674,7 @@ internal static class TransmissionChain
 
     #region 2D 二维线条解析（点列 / JSON / SVG Path M,L,H,V,A,Q,C,Z）
 
-    private static (List<CurveSegment> Segments, bool ImplicitClosed) ParsePath(string raw)
+    internal static (List<CurveSegment> Segments, bool ImplicitClosed) ParsePath(string raw)
     {
         var text = raw.Trim();
         if (text.StartsWith('['))
@@ -1081,7 +1081,7 @@ internal static class TransmissionChain
 
     #endregion
 
-    private static double Hypot(double x, double y) => Math.Sqrt(x * x + y * y);
+    internal static double Hypot(double x, double y) => Math.Sqrt(x * x + y * y);
     private static double Round2(double value) => Math.Round(value, 2, MidpointRounding.AwayFromZero);
     private static double Round4(double value) => Math.Round(value, 4, MidpointRounding.AwayFromZero);
 }

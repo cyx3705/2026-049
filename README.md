@@ -2,7 +2,7 @@
 
 Compago 是 OneHistory 的个人代码化零件与结构库，继承 `0000-002-ModuleReady`。C# 保存零件生成和参数化装配规则，OCCT 执行原生 B-rep 几何运算。
 
-现行的 20 类零件和装配都在 [z-零件库](z-零件库/)。每类模型的 C# 文件定义建模尺寸和方法，规格表也保存在零件库。调试台保存后会单独编译模型并生成新的 STEP。
+现行的 22 类零件和装配都在 [z-零件库](z-零件库/)。每类模型的 C# 文件定义建模尺寸和方法，规格表也保存在零件库。调试台保存后会单独编译模型并生成新的 STEP。
 
 首版已验证双列轴承座从 Ø20 / 60 mm 重建到 Ø25 / 84 mm，并以 STEP AP242 保留装配层级和重复实例。
 
@@ -52,6 +52,16 @@ compago.transmission.pulley section=SPA diameter_mm=125 grooves=2 structure=auto
 ```
 
 依据 GB/T 13575.1（普通 V 带 `Y`/`Z`/`A`/`B`/`C`/`D`/`E`、窄 V 带 `SPZ`/`SPA`/`SPB`/`SPC`）、GB/T 16588（多楔带 `PH`/`PJ`/`PK`/`PL`/`PM`）、GB/T 11358（平带 `FLAT`，支持轮冠凸度）与工业圆带 U 型槽（`R3`–`R12`）生成非同步带类带轮 STEP（不含同步带轮）。支持 `solid`/`web`/`holed`/`spoked` 四种轮体结构（或 `auto` 自动选型）、`a`/`b`/`c` 三种轮毂及可选 GB/T 1095-2003 平键键槽。
+
+## 从 Vulcan 生成同步轮与同步带
+
+```text
+compago.transmission.timing_pulley section=5M teeth=24 width_mm=15 flange=auto structure=auto hub_type=b keyway=true
+compago.transmission.timing_belt section=5M teeth=60 width_mm=15
+compago.transmission.timing_belt section=5M width_mm=15 path="M 0,-30 L 150,-30 A 30,30 0 0 1 150,30 L 0,30 A 30,30 0 0 1 0,-30 Z"
+```
+
+依据 GB/T 11361-2018 / GB/T 11616-2013（英制梯形齿 `MXL`/`XXL`/`XL`/`L`/`H`/`XH`/`XXH`）、GB/T 24619-2021（圆弧齿 HTD `3M`/`5M`/`8M`/`14M`/`20M`）与 GB/T 13487-2025 / ISO 17396（公制梯形齿 `T2.5`/`T5`/`T10`/`T20`/`AT5`/`AT10`/`AT20`）生成同步轮和同步带 STEP。同步轮支持双/单/无挡边法兰（`flange=auto|double|single|none`）、四类轮体结构、`a`/`b`/`c` 轮毂、GB/T 6403.4-2008 倒角及 GB/T 1095-2003 键槽；同步带支持闭环环形带、直线开口带及按可选二维线条 `path` 连续排布。
 
 ## 从 Vulcan 生成轴承
 

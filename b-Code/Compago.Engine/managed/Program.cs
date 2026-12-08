@@ -130,6 +130,29 @@ try
         return 0;
     }
 
+    if (args is ["--build-timing-pulley-report", var tpSection, var tpTeeth, var tpWidth,
+        var tpFlange, var tpStructure, var tpHub, var tpBore, var tpKeyway, var tpStep, var tpReport])
+    {
+        double? widthMm = tpWidth == "-" ? null : Parse(tpWidth);
+        double? boreMm = tpBore == "-" ? null : Parse(tpBore);
+        var report = TransmissionTimingPulleyStep.WriteVerifiedStep(tpSection,
+            int.Parse(tpTeeth, CultureInfo.InvariantCulture), widthMm, tpFlange, tpStructure,
+            tpHub, boreMm, bool.Parse(tpKeyway), tpStep);
+        File.WriteAllText(tpReport, JsonSerializer.Serialize(report));
+        return 0;
+    }
+
+    if (args is ["--build-timing-belt-report", var tbSection, var tbTeeth, var tbWidth,
+        var tbPath, var tbClosed, var tbStep, var tbReport])
+    {
+        int? beltTeeth = tbTeeth == "-" ? null : int.Parse(tbTeeth, CultureInfo.InvariantCulture);
+        double? widthMm = tbWidth == "-" ? null : Parse(tbWidth);
+        string? beltPath = tbPath == "-" ? null : tbPath;
+        var report = TransmissionTimingBeltStep.WriteVerifiedStep(tbSection, beltTeeth, widthMm, beltPath, tbClosed, tbStep);
+        File.WriteAllText(tbReport, JsonSerializer.Serialize(report));
+        return 0;
+    }
+
     if (args is ["--verify-washers", var washerDirectory])
     {
         FastenerWasherStep.VerifyAll(washerDirectory);
