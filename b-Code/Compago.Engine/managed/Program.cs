@@ -171,6 +171,33 @@ try
         return 0;
     }
 
+    if (args is ["--build-gear-report", var gType, var gModule, var gTeeth, var gWidth, var gHelix, var gHand,
+        var gMate, var gOuterDia, var gHeight, var gShift, var gStructure, var gHub, var gBore, var gKeyway,
+        var gStep, var gReport])
+    {
+        double? OptDouble(string s) => s == "-" ? null : Parse(s);
+        int? OptInt(string s) => s == "-" ? null : int.Parse(s, CultureInfo.InvariantCulture);
+        string? OptStr(string s) => s == "-" ? null : s;
+        var report = TransmissionGearStep.WriteVerifiedStep(
+            gType,
+            Parse(gModule),
+            int.Parse(gTeeth, CultureInfo.InvariantCulture),
+            OptDouble(gWidth),
+            OptDouble(gHelix),
+            OptStr(gHand),
+            OptInt(gMate),
+            OptDouble(gOuterDia),
+            OptDouble(gHeight),
+            Parse(gShift),
+            gStructure,
+            gHub,
+            OptDouble(gBore),
+            bool.Parse(gKeyway),
+            gStep);
+        File.WriteAllText(gReport, JsonSerializer.Serialize(report));
+        return 0;
+    }
+
     if (args is ["--verify-washers", var washerDirectory])
     {
         FastenerWasherStep.VerifyAll(washerDirectory);
@@ -304,6 +331,7 @@ try
     Console.Error.WriteLine("       Compago --verify-washers <output-directory>");
     Console.Error.WriteLine("       Compago --build-bearing-family-report <type> <size> <closure> <path.step> <report.json>");
     Console.Error.WriteLine("       Compago --build-bearing-housing-report <model> <true|false> <none|through|closed> <path.step> <report.json>");
+    Console.Error.WriteLine("       Compago --build-gear-report <type> <module> <teeth> <width|-> <helix|-> <hand|-> <mate|-> <outer|-> <height|-> <shift> <structure> <hub> <bore|-> <keyway> <path.step> <report.json>");
     Console.Error.WriteLine("       Compago --build-aluminum-profile-report <section> <length-mm> <path.step> <report.json>");
     Console.Error.WriteLine("       Compago --build-bracket-report <model> <path.step> <report.json>");
     Console.Error.WriteLine("       Compago --build-bracket-kit-report <model> <gb|eu> <path.step> <report.json>");

@@ -69,7 +69,7 @@ static async Task TestHostLoadsPackage()
             "宿主没有接上模块：" + string.Join("；", module.GetProperty("attachFailures").EnumerateArray().Select(item => item.GetString()))
             + "；诊断：" + string.Join("；", reply.GetProperty("diagnostics").EnumerateArray().Select(item => item.GetString())));
         Equal(CompagoIdentity.Name, module.GetProperty("name").GetString());
-        Equal(27, module.GetProperty("commandCount").GetInt32());
+        Equal(28, module.GetProperty("commandCount").GetInt32());
 
         var page = (await ReadPageProtocol(archive, "compago.ui.describe")).GetProperty("pages")[0];
         Equal(CompagoIdentity.Domain, page.GetProperty("id").GetString());
@@ -143,7 +143,7 @@ static async Task TestHostLoadsPackage()
         Equal("compago.profile.machine_frame", profiles[4].GetProperty("command").GetString());
         Equal("length_mm, width_mm, height_mm, mode, bay_length_mm, bay_ratio, tabletop_screw_head", profiles[4].GetProperty("parameters").GetString());
         var transmission = await ReadPageProtocol(archive, "compago.ui.data category=传动件");
-        Equal(10, transmission.GetArrayLength());
+        Equal(11, transmission.GetArrayLength());
         Equal("compago.transmission.lead_screw", transmission[0].GetProperty("command").GetString());
         Equal("diameter_mm, pitch_mm, length_mm, starts, hand, end_style", transmission[0].GetProperty("parameters").GetString());
         Equal("compago.transmission.lead_screw_nut", transmission[1].GetProperty("command").GetString());
@@ -166,12 +166,25 @@ static async Task TestHostLoadsPackage()
         Equal("联轴器", transmission[7].GetProperty("title").GetString());
         Equal("compago.transmission.coupling", transmission[7].GetProperty("command").GetString());
         Equal("model, bore1_mm, bore2_mm, bore_type, keyway", transmission[7].GetProperty("parameters").GetString());
-        Equal("轴承", transmission[8].GetProperty("title").GetString());
-        Equal("compago.bearing.generate", transmission[8].GetProperty("command").GetString());
-        Equal("type, bore_mm, outside_mm, width_mm, closure", transmission[8].GetProperty("parameters").GetString());
-        Equal("轴承座", transmission[9].GetProperty("title").GetString());
-        Equal("compago.support.twin_bearing", transmission[9].GetProperty("command").GetString());
-        Equal("model, include_bearing, end_cover", transmission[9].GetProperty("parameters").GetString());
+        Equal("齿轮", transmission[8].GetProperty("title").GetString());
+        Equal("compago.transmission.gear", transmission[8].GetProperty("command").GetString());
+        Equal("type, module_mm, teeth, width_mm, helix_angle_deg, hand, mate_teeth, outer_diameter_mm, height_mm, profile_shift, structure, hub_type, bore_mm, keyway", transmission[8].GetProperty("parameters").GetString());
+        Equal("轴承", transmission[9].GetProperty("title").GetString());
+        Equal("compago.bearing.generate", transmission[9].GetProperty("command").GetString());
+        Equal("type, bore_mm, outside_mm, width_mm, closure", transmission[9].GetProperty("parameters").GetString());
+        Equal("轴承座", transmission[10].GetProperty("title").GetString());
+        Equal("compago.support.twin_bearing", transmission[10].GetProperty("command").GetString());
+        Equal("model, include_bearing, end_cover", transmission[10].GetProperty("parameters").GetString());
+        await ExpectRejection(archive, "compago.transmission.gear type=worm module_mm=2 teeth=24", "type");
+        await ExpectRejection(archive, "compago.transmission.gear type=spur module_mm=2.3 teeth=24", "GB/T 1357-2008");
+        await ExpectRejection(archive, "compago.transmission.gear type=spur module_mm=2 teeth=8", "10–150");
+        await ExpectRejection(archive, "compago.transmission.gear type=spur module_mm=2 teeth=24 helix_angle_deg=15", "helical");
+        await ExpectRejection(archive, "compago.transmission.gear type=helical module_mm=2 teeth=24 helix_angle_deg=40", "5°–35°");
+        await ExpectRejection(archive, "compago.transmission.gear type=spur module_mm=2 teeth=24 hand=left", "helical");
+        await ExpectRejection(archive, "compago.transmission.gear type=spur module_mm=2 teeth=24 mate_teeth=30", "bevel");
+        await ExpectRejection(archive, "compago.transmission.gear type=internal module_mm=2 teeth=16", "24–160");
+        await ExpectRejection(archive, "compago.transmission.gear type=rack module_mm=2 teeth=10 keyway=true", "keyway");
+        await ExpectRejection(archive, "compago.transmission.gear type=spur module_mm=2 teeth=14 bore_mm=25", "最小壁厚限制");
         await ExpectRejection(archive, "compago.support.twin_bearing model=BAD", "model");
         await ExpectRejection(archive, "compago.support.twin_bearing model=UCP205 end_cover=half", "end_cover");
         await ExpectRejection(archive, "compago.support.twin_bearing model=BK12 end_cover=closed", "支持 end_cover");

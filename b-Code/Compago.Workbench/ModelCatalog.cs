@@ -55,6 +55,7 @@ internal static class ModelCatalog
         new("compago.transmission.timing_pulley", "传动件", "同步轮", "TransmissionTimingPulley.cs"),
         new("compago.transmission.timing_belt", "传动件", "同步带", "TransmissionTimingBelt.cs"),
         new("compago.transmission.coupling", "传动件", "联轴器", "TransmissionCoupling.cs"),
+        new("compago.transmission.gear", "传动件", "齿轮", "TransmissionGear.cs"),
         new("compago.bearing.generate", "传动件", "轴承", "StandardBearing.cs"),
         new("compago.support.twin_bearing", "传动件", "轴承座", "StandardBearingHousing.cs"),
     ];
@@ -82,6 +83,8 @@ internal static class ModelCatalog
         ["hub_type"] = "轮毂型式", ["keyway"] = "平键键槽",
         ["include_bearing"] = "包含配套轴承", ["end_cover"] = "端盖形式",
         ["bore1_mm"] = "主动端孔径 (mm)", ["bore2_mm"] = "从动端孔径 (mm)", ["bore_type"] = "轴孔型式",
+        ["module_mm"] = "模数 (mm)", ["helix_angle_deg"] = "螺旋角 (°)", ["mate_teeth"] = "配对齿数",
+        ["outer_diameter_mm"] = "外径 (mm)", ["profile_shift"] = "变位系数 x",
         ["size"] = "规格", ["family"] = "型式", ["nominal_mm"] = "公称直径 (mm)",
         ["tooth_side"] = "齿位置", ["tooth_form"] = "齿形", ["bore_mm"] = "内径 (mm)",
         ["outside_mm"] = "外径 (mm)", ["closure"] = "端部", ["inner_mm"] = "内径 (mm)",

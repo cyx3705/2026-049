@@ -2,7 +2,7 @@
 
 Compago 是 OneHistory 的个人代码化零件与结构库，继承 `0000-002-ModuleReady`。C# 保存零件生成和参数化装配规则，OCCT 执行原生 B-rep 几何运算。
 
-现行的 23 类生成指令与对应 C# 零件/装配源码都在 [z-零件库](z-零件库/)。每类模型的 C# 文件定义建模尺寸和方法，规格表也保存在零件库。调试台保存后会单独编译模型并生成新的 STEP。
+现行的 24 类生成指令与对应 C# 零件/装配源码都在 [z-零件库](z-零件库/)。每类模型的 C# 文件定义建模尺寸和方法，规格表也保存在零件库。调试台保存后会单独编译模型并生成新的 STEP。
 
 首版已在 [TwinBearingSupport.cs](z-零件库/TwinBearingSupport.cs) 验证双列轴承座从 Ø20 / 60 mm 重建到 Ø25 / 84 mm，并以 STEP AP242 保留装配层级和重复实例；现已将轴承座指令全面升级为全系列标准件轴承座。
 
@@ -73,6 +73,19 @@ compago.transmission.coupling model=GYS5 bore1_mm=35 bore2_mm=40 bore_type=Y key
 ```
 
 依据国家与机械行业标准生成可采购的标准联轴器 STEP AP242 装配体（共 36 个规格型号）：GB/T 5272-2017 梅花形弹性联轴器（`LM50`–`LM200`）、GB/T 5843-2003 凸缘联轴器与对中榫凸缘联轴器（`GY1`–`GY8` / `GYS1`–`GYS8`）、GB/T 4323-2017 弹性套柱销联轴器（`LT1`–`LT8`）、GB/T 5014-2003 弹性柱销联轴器（`LX1`–`LX6`）及 JB/T 9147-1999 膜片联轴器（`JMI1`–`JMI6`）。主从动端轴孔可独立指定或默认优选，长度系列按 GB/T 3852-2017（`Y` 长圆柱孔 / `J` 短圆柱孔），可选 GB/T 1095-2003 平键键槽与 GB/T 6403.4-2008 装配倒角。
+
+## 从 Vulcan 生成齿轮与齿条
+
+```text
+compago.transmission.gear type=spur module_mm=2 teeth=24 width_mm=20
+compago.transmission.gear type=helical module_mm=2 teeth=24 helix_angle_deg=15 hand=right
+compago.transmission.gear type=herringbone module_mm=2.5 teeth=28 helix_angle_deg=25
+compago.transmission.gear type=internal module_mm=2 teeth=48
+compago.transmission.gear type=bevel module_mm=2.5 teeth=20 mate_teeth=30
+compago.transmission.gear type=rack module_mm=2 teeth=12
+```
+
+依据 GB/T 1357-2008（标准模数第一、第二系列 `0.5`–`20` mm）、GB/T 1356-2001（20° 压力角标准基本齿条齿廓）与 GB/T 12368-1990 / GB/T 12369-1990（直齿锥齿轮模数与基本齿廓）生成渐开线直齿圆柱齿轮（`spur`）、斜齿圆柱齿轮（`helical`，支持左右旋及螺旋角 `5°`–`35°`）、人字齿轮（`herringbone`，带中心退刀槽）、内齿圈（`internal`）、90° 轴交角直齿锥齿轮（`bevel`）和直齿条（`rack`）。轴装圆柱齿轮支持 `solid`/`web`/`holed`/`spoked` 四类轮体结构、`a`/`b`/`c` 轮毂、变位系数 `profile_shift`、GB/T 6403.4-2008 倒角及 GB/T 1095-2003 平键键槽。
 
 ## 从 Vulcan 生成轴承
 
