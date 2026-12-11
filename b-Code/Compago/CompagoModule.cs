@@ -36,6 +36,7 @@ public sealed class CompagoModule : IModuleContextAware
             new("齿轮", "传动件", TransmissionGearCommand.Create(context)),
             new("轴承", "传动件", BearingGenerateCommand.Create(context)),
             new("轴承座", "传动件", SupportTwinBearingCommand.Create(context)),
+            new("轴", "传动件", TransmissionShaftCommand.Create(context)),
         ];
 
         context.RegisterCommands(registrar =>
@@ -43,6 +44,7 @@ public sealed class CompagoModule : IModuleContextAware
             foreach (var entry in catalog)
                 registrar.Register(entry.Command);
 
+            registrar.Register(ExportReadCommand.Create(context.Environment));
             registrar.Register(UiDescribeCommand.Create(catalog));
             registrar.Register(UiActionsCommand.Create());
             registrar.Register(UiDataCommand.Create(catalog));

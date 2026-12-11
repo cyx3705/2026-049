@@ -22,6 +22,8 @@ if (args is ["--dimensions-candidate", var dimensionsCandidate])
 
 TestVersionsAgree();
 Console.WriteLine("PASS Compago identity and version");
+await TestExportRead();
+Console.WriteLine("PASS Compago STEP chunk transfer");
 await TestHostLoadsPackage();
 Console.WriteLine("PASS Compago probe with generation command and read-only page");
 
@@ -33,6 +35,49 @@ static void TestVersionsAgree()
     Equal(new ModuleInfo().Version, manifest.GetProperty("version").GetString()!);
     Equal(CompagoIdentity.Name, new ModuleInfo().ModuleName);
     Equal(CompagoIdentity.Description, manifest.GetProperty("description").GetString()!);
+}
+
+static async Task TestExportRead()
+{
+    var directory = Directory.CreateTempSubdirectory("compago-test-exports-");
+    try
+    {
+        var exports = directory.CreateSubdirectory("exports");
+        var name = $"gear-{Guid.NewGuid():N}.step";
+        var content = System.Security.Cryptography.RandomNumberGenerator.GetBytes(ExportReadCommand.ChunkBytes + 19);
+        await File.WriteAllBytesAsync(Path.Combine(exports.FullName, name), content);
+        await File.WriteAllBytesAsync(Path.Combine(directory.FullName, name), content);
+
+        var first = await ExportReadCommand.ReadAsync(directory.FullName, name, "0", default);
+        True(first.Success, first.Message);
+        var firstChunk = JsonSerializer.SerializeToElement(first.Data);
+        Equal(0L, firstChunk.GetProperty("offset").GetInt64());
+        Equal((long)content.Length, firstChunk.GetProperty("length").GetInt64());
+        Equal(Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(content)),
+            firstChunk.GetProperty("sha256").GetString());
+        var firstBytes = firstChunk.GetProperty("bytes").GetBytesFromBase64();
+        Equal(ExportReadCommand.ChunkBytes, firstBytes.Length);
+
+        var second = await ExportReadCommand.ReadAsync(directory.FullName, name,
+            ExportReadCommand.ChunkBytes.ToString(System.Globalization.CultureInfo.InvariantCulture), default);
+        True(second.Success, second.Message);
+        var secondChunk = JsonSerializer.SerializeToElement(second.Data);
+        Equal((long)firstBytes.Length, secondChunk.GetProperty("offset").GetInt64());
+        Equal((long)content.Length, secondChunk.GetProperty("length").GetInt64());
+        True(firstBytes.Concat(secondChunk.GetProperty("bytes").GetBytesFromBase64()).SequenceEqual(content),
+            "分块下载必须与已发布文件逐字节相同。");
+
+        foreach (var candidate in new[] { "../" + name, @"..\" + name, "gear.step", $"missing-{Guid.NewGuid():N}.step" })
+            True(!(await ExportReadCommand.ReadAsync(directory.FullName, candidate, "0", default)).Success,
+                $"不应提供文件 {candidate}。");
+        True(!(await ExportReadCommand.ReadAsync(directory.FullName, name, "-1", default)).Success, "拒绝负偏移。");
+        True(!(await ExportReadCommand.ReadAsync(directory.FullName, name, "9999999999", default)).Success,
+            "拒绝超出文件的偏移。");
+    }
+    finally
+    {
+        directory.Delete(recursive: true);
+    }
 }
 
 static async Task TestHostLoadsPackage()
@@ -69,7 +114,8 @@ static async Task TestHostLoadsPackage()
             "宿主没有接上模块：" + string.Join("；", module.GetProperty("attachFailures").EnumerateArray().Select(item => item.GetString()))
             + "；诊断：" + string.Join("；", reply.GetProperty("diagnostics").EnumerateArray().Select(item => item.GetString())));
         Equal(CompagoIdentity.Name, module.GetProperty("name").GetString());
-        Equal(29, module.GetProperty("commandCount").GetInt32());
+        Equal(31, module.GetProperty("commandCount").GetInt32());
+        await ExpectRejection(archive, "compago.export.read file=../gear.step offset=0", "STEP 文件名");
 
         var page = (await ReadPageProtocol(archive, "compago.ui.describe")).GetProperty("pages")[0];
         Equal(CompagoIdentity.Domain, page.GetProperty("id").GetString());
@@ -143,7 +189,7 @@ static async Task TestHostLoadsPackage()
         Equal("compago.profile.machine_frame", profiles[4].GetProperty("command").GetString());
         Equal("length_mm, width_mm, height_mm, mode, bay_length_mm, bay_ratio, tabletop_screw_head", profiles[4].GetProperty("parameters").GetString());
         var transmission = await ReadPageProtocol(archive, "compago.ui.data category=传动件");
-        Equal(12, transmission.GetArrayLength());
+        Equal(13, transmission.GetArrayLength());
         Equal("compago.transmission.lead_screw", transmission[0].GetProperty("command").GetString());
         Equal("diameter_mm, pitch_mm, length_mm, starts, hand, end_style", transmission[0].GetProperty("parameters").GetString());
         Equal("compago.transmission.lead_screw_nut", transmission[1].GetProperty("command").GetString());
@@ -179,6 +225,20 @@ static async Task TestHostLoadsPackage()
         Equal("轴承座", transmission[11].GetProperty("title").GetString());
         Equal("compago.support.twin_bearing", transmission[11].GetProperty("command").GetString());
         Equal("model, include_bearing, end_cover", transmission[11].GetProperty("parameters").GetString());
+        Equal("轴", transmission[12].GetProperty("title").GetString());
+        Equal("compago.transmission.shaft", transmission[12].GetProperty("command").GetString());
+        Equal("segments, bore_mm, start_chamfer_mm, end_chamfer_mm, keyways, shoulder_fillets", transmission[12].GetProperty("parameters").GetString());
+        await ExpectRejection(archive, "compago.transmission.shaft segments=20x25,,30x50", "第 2 段");
+        await ExpectRejection(archive, "compago.transmission.shaft segments=20x0", "长度");
+        await ExpectRejection(archive, "compago.transmission.shaft segments=20:8x25 bore_mm=8", "壁厚");
+        await ExpectRejection(archive, "compago.transmission.shaft segments=20x4 start_chamfer_mm=2 end_chamfer_mm=2", "过短");
+        await ExpectRejection(archive, "compago.transmission.shaft segments=10:30x5 start_chamfer_mm=1", "45° 倒角");
+        await ExpectRejection(archive, "compago.transmission.shaft segments=20x25,30x50 keyways=20:12:5:2", "同一圆柱面");
+        await ExpectRejection(archive, "compago.transmission.shaft segments=20x25 bore_mm=16 keyways=4:12:5:2", "槽底到通孔");
+        await ExpectRejection(archive, "compago.transmission.shaft segments=30x50 keyways=4:12:5:2:355,6:12:6:2:5", "重叠");
+        await ExpectRejection(archive, "compago.transmission.shaft segments=20x25,20x50 shoulder_fillets=1:1", "没有轴肩");
+        await ExpectRejection(archive, "compago.transmission.shaft segments=20x25,30x50 shoulder_fillets=1:5", "圆角过大");
+        await ExpectRejection(archive, "compago.transmission.shaft segments=30x25,20x4,30x25 shoulder_fillets=1:2,2:2", "没有留出足够轴段");
         await ExpectRejection(archive, "compago.transmission.gear type=worm module_mm=2 teeth=24", "type");
         await ExpectRejection(archive, "compago.transmission.gear type=spur module_mm=2.3 teeth=24", "GB/T 1357-2008");
         await ExpectRejection(archive, "compago.transmission.gear type=spur module_mm=2 teeth=8", "10–150");

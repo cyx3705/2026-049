@@ -93,6 +93,18 @@ try
         return 0;
     }
 
+    if (args is ["--build-shaft-report", var shaftSegments, var shaftBore, var shaftStartChamfer,
+        var shaftEndChamfer, .. var shaftOutput] && shaftOutput.Length is 2 or 4)
+    {
+        var keyways = shaftOutput.Length == 4 ? shaftOutput[0] : null;
+        var fillets = shaftOutput.Length == 4 ? shaftOutput[1] : null;
+        var specification = TransmissionShaft.Resolve(shaftSegments, Parse(shaftBore), Parse(shaftStartChamfer),
+            Parse(shaftEndChamfer), keyways, fillets);
+        var report = TransmissionShaftStep.WriteVerifiedStep(specification, shaftOutput[^2]);
+        File.WriteAllText(shaftOutput[^1], JsonSerializer.Serialize(report));
+        return 0;
+    }
+
     if (args is ["--build-sprocket-report", var sprocketChain, var sprocketTeeth, var sprocketStrands,
         var sprocketHub, var sprocketBore, var sprocketKeyway, var sprocketStep, var sprocketReport])
     {
@@ -344,6 +356,7 @@ try
     Console.Error.WriteLine("       Compago --build-screw-report <size> <length-mm> <head> <path.step> <report.json>");
     Console.Error.WriteLine("       Compago --build-lead-screw-report <diameter-mm> <pitch-mm> <length-mm> <starts> <right|left> [plain|mounted] <path.step> <report.json>");
     Console.Error.WriteLine("       Compago --build-lead-screw-nut-report <outside-mm> <length-mm> <path.step> <report.json>");
+    Console.Error.WriteLine("       Compago --build-shaft-report <segments> <bore-mm> <start-chamfer-mm> <end-chamfer-mm> [<keyways|-> <shoulder-fillets|->] <path.step> <report.json>");
     Console.Error.WriteLine("       Compago --build-sprocket-report <chain> <teeth> <strands> <a|b|c> <bore-mm|-> <true|false> <path.step> <report.json>");
     Console.Error.WriteLine("       Compago --build-chain-report <chain> <strands> <links|-> <path|-> <auto|true|false> <path.step> <report.json>");
     Console.Error.WriteLine("       Compago --build-washer-report <size> <type> <path.step> <report.json>");

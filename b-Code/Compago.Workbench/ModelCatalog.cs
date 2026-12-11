@@ -59,6 +59,7 @@ internal static class ModelCatalog
         new("compago.transmission.gear", "传动件", "齿轮", "TransmissionGear.cs"),
         new("compago.bearing.generate", "传动件", "轴承", "StandardBearing.cs"),
         new("compago.support.twin_bearing", "传动件", "轴承座", "StandardBearingHousing.cs"),
+        new("compago.transmission.shaft", "传动件", "轴", "TransmissionShaft.cs"),
     ];
 
     private static ModelPreset ToothedWasher(string type, string title, string nominal = "2.5") =>
@@ -92,6 +93,8 @@ internal static class ModelCatalog
         ["outside_mm"] = "外径 (mm)", ["closure"] = "端部", ["inner_mm"] = "内径 (mm)",
         ["outer_mm"] = "外径 (mm)", ["groove_length_mm"] = "槽长 (mm)",
         ["cross_section_mm"] = "线径 (mm)", ["step_path"] = "STEP 路径", ["hidden_lines"] = "隐藏线",
+        ["segments"] = "轴段", ["start_chamfer_mm"] = "起始端倒角 (mm)", ["end_chamfer_mm"] = "末端倒角 (mm)",
+        ["keyways"] = "键槽", ["shoulder_fillets"] = "轴肩圆角",
     };
 
     internal static ModelPreset Resolve(string id) =>
